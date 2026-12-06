@@ -14,8 +14,18 @@ import { sanitizeError, scrubText } from './sanitize';
 export type TelemetryProps = Record<string, string | number | boolean | null | undefined>;
 type Level = 'debug' | 'info' | 'warn' | 'error';
 
+export interface TrackOptions {
+  /**
+   * Send now, as a beacon. For events that happen just before the page may go to the
+   * background (the iOS share sheet, a download): the browser delivers a beacon even then,
+   * and never resends it, so the event is counted once. A normal request cut off there is
+   * retried later and arrives twice.
+   */
+  beacon?: boolean;
+}
+
 export interface Sink {
-  track(event: string, props: TelemetryProps): void;
+  track(event: string, props: TelemetryProps, opts?: TrackOptions): void;
   exception(err: Error, props: TelemetryProps): void;
   log(level: 'warn' | 'error', body: string, attrs: TelemetryProps): void;
   setContext(props: TelemetryProps): void;
@@ -84,10 +94,10 @@ export function setContext(props: TelemetryProps) {
 }
 
 /** A usage event. Names are snake_case; props must never hold archive content. */
-export function track(event: string, props: TelemetryProps = {}) {
+export function track(event: string, props: TelemetryProps = {}, opts?: TrackOptions) {
   if (ENV.DEV && new URLSearchParams(location.search).has('telemetry-debug')) console.info('[track]', event, props);
   if (!canUsage()) return;
-  send((s) => s.track(event, props));
+  send((s) => s.track(event, props, opts));
 }
 
 // The last few log lines, sent along with an error report to show what led up to it.

@@ -45,9 +45,11 @@ function devArchive(dir: string | undefined): Plugin {
 
 // connect-src allows exactly one other origin, the telemetry host, and only when a
 // PostHog key is set for the build. Without a key the page can reach no other site.
+// base-uri is 'self', not 'none': html-to-image resolves the font URLs in our CSS with a
+// <base> element, and without it the share cards fall back to a system font.
 function cspFor(telemetryOrigin: string | null) {
   const connect = ["'self'", 'blob:', 'data:', ...(telemetryOrigin ? [telemetryOrigin] : [])].join(' ');
-  return `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src ${connect}; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'`;
+  return `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src ${connect}; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'`;
 }
 
 function csp(telemetryOrigin: string | null): Plugin {

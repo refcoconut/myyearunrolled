@@ -52,7 +52,7 @@ export function createSink({ key, host, usage, context }: Options): Sink {
   posthog.register({ ...context, app_version: __APP_VERSION__, $geoip_disable: true });
 
   return {
-    track: (event, props) => posthog.capture(event, props),
+    track: (event, props, opts) => posthog.capture(event, props, opts?.beacon ? { send_instantly: true, transport: 'sendBeacon' } : undefined),
     exception: (err, props) => posthog.captureException(err, props),
     log: (level, body, attributes) => posthog.captureLog({ body, level, attributes: attributes as Record<string, string | number | boolean> }),
     setContext: (props) => posthog.register(props),

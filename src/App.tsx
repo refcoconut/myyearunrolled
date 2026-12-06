@@ -256,7 +256,7 @@ export function App() {
       try {
         const blob = await renderCard(def, env());
         await shareOrDownload(blob, cardName(def, stats), t.tagline);
-        track('card_shared', { slide: def.id });
+        track('card_shared', { slide: def.id }, { beacon: true });
       } catch (e) {
         captureError(e, 'share_card');
         setToast(`${t.landing.errors.generic} (${(e as Error).message})`);
@@ -280,7 +280,7 @@ export function App() {
         try {
           const where = await saveAllCards(cards, env(), client.current?.source?.dirHandle, (d, n) => setBusy(`${t.common.savingCards} ${d}/${n}`));
           setToast(t.common.saved(where));
-          track('cards_saved', { count: cards.length, to: where.endsWith('.zip') ? 'zip' : 'folder' });
+          track('cards_saved', { count: cards.length, to: where.endsWith('.zip') ? 'zip' : 'folder' }, { beacon: true });
         } catch (e) {
           captureError(e, 'save_cards');
           setToast(`${t.landing.errors.generic} (${(e as Error).message})`);
