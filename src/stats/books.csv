@@ -1,0 +1,105 @@
+﻿id,lang,kind,title_he,title_en,author_he,author_en,words,is_book,known_he
+he1,he,book,אהבת ציון,Ahavat Zion (Love of Zion),אברהם מאפו,Abraham Mapu,54583,TRUE,FALSE
+he2,he,book,אשמת שומרון,Ashmat Shomron (The Guilt of Samaria),אברהם מאפו,Abraham Mapu,121209,TRUE,FALSE
+he3,he,book,עיט צבוע,Ayit Tzavua (The Painted Vulture),אברהם מאפו,Abraham Mapu,210095,TRUE,FALSE
+he4,he,book,מסעות בנימין השלישי,The Travels of Benjamin the Third,מנדלי מוכר ספרים,Mendele Mocher Sforim,23716,TRUE,FALSE
+he5,he,book,סוסתי,Susati (The Nag),מנדלי מוכר ספרים,Mendele Mocher Sforim,33097,TRUE,FALSE
+he6,he,book,האבות והבנים,Fathers and Sons,מנדלי מוכר ספרים,Mendele Mocher Sforim,36116,TRUE,FALSE
+he7,he,book,בעמק הבכא,In the Vale of Tears,מנדלי מוכר ספרים,Mendele Mocher Sforim,83156,TRUE,FALSE
+he8,he,book,ספר הקבצנים,Sefer HaKabtzanim (The Book of Beggars),מנדלי מוכר ספרים,Mendele Mocher Sforim,41848,TRUE,FALSE
+he9,he,book,התועה בדרכי החיים: כרך א,"HaToeh BeDarkhei HaChaim, vol. 1 (To Wander in the Paths of Life)",פרץ סמולנסקין,Peretz Smolenskin,71981,TRUE,FALSE
+he10,he,book,קבורת חמור,Kevurat Hamor (The Burial of a Donkey),פרץ סמולנסקין,Peretz Smolenskin,54993,TRUE,FALSE
+he11,he,book,שמחת חנף,Simchat Hanef (The Joy of the Hypocrite),פרץ סמולנסקין,Peretz Smolenskin,68313,TRUE,FALSE
+he12,he,book,גאון ושבר,Gaon VaShever (Pride and Fall),פרץ סמולנסקין,Peretz Smolenskin,83020,TRUE,FALSE
+he13,he,book,בינתיים,Beinataim (Meanwhile),אורי ניסן גנסין,Uri Nissan Gnessin,8005,TRUE,FALSE
+he14,he,book,בטרם,Beterem (Before),אורי ניסן גנסין,Uri Nissan Gnessin,27495,TRUE,FALSE
+he15,he,book,אצל,Etzel (At),אורי ניסן גנסין,Uri Nissan Gnessin,33189,TRUE,FALSE
+he16,he,book,חיי נישואים,Married Life,דוד פוגל,David Fogel,112558,TRUE,FALSE
+he17,he,book,בבית המרפא,In the Sanatorium,דוד פוגל,David Fogel,17132,TRUE,FALSE
+he18,he,book,נוכח הים,Facing the Sea,דוד פוגל,David Fogel,15021,TRUE,FALSE
+he19,he,book,דניאל שפרנוב,Daniel Shafranov,אהרן אברהם קבק,Aharon Avraham Kabak,47327,TRUE,FALSE
+he20,he,book,שלמה מולכו,Shlomo Molcho,אהרן אברהם קבק,Aharon Avraham Kabak,174047,TRUE,FALSE
+he21,he,book,במשעול הצר,In the Narrow Path,אהרן אברהם קבק,Aharon Avraham Kabak,123387,TRUE,FALSE
+he22,he,book,ספיח,Safiah (Aftergrowth),חיים נחמן ביאליק,Hayim Nahman Bialik,16392,TRUE,FALSE
+he23,he,book,אריה בעל גוף,Aryeh Baal Guf,חיים נחמן ביאליק,Hayim Nahman Bialik,12682,TRUE,FALSE
+he24,he,book,בחורף,In Winter,יוסף חיים ברנר,Yosef Haim Brenner,42431,TRUE,FALSE
+he25,he,book,מכאן ומכאן,From Here and Here,יוסף חיים ברנר,Yosef Haim Brenner,43285,TRUE,FALSE
+he26,he,book,שכול וכשלון,Breakdown and Bereavement,יוסף חיים ברנר,Yosef Haim Brenner,63602,TRUE,FALSE
+he27,he,book,מסביב לנקודה,Around the Point,יוסף חיים ברנר,Yosef Haim Brenner,35493,TRUE,FALSE
+he28,he,book,מרים,Miriam,מיכה יוסף ברדיצבסקי,Micha Yosef Berdichevsky,39691,TRUE,FALSE
+he29,he,book,חטאת נעורים,Sins of Youth,משה ליב לילינבלום,Moshe Leib Lilienblum,75245,TRUE,FALSE
+he30,he,book,בימים ההם,In Those Days,יהודה שטיינברג,Yehuda Steinberg,18625,TRUE,FALSE
+hp1,en,book,הארי פוטר ואבן החכמים,Harry Potter and the Philosopher's Stone,ג׳יי. קיי. רולינג,J.K. Rowling,76944,TRUE,TRUE
+hp2,en,book,הארי פוטר וחדר הסודות,Harry Potter and the Chamber of Secrets,ג׳יי. קיי. רולינג,J.K. Rowling,85141,TRUE,TRUE
+hp3,en,book,הארי פוטר והאסיר מאזקבאן,Harry Potter and the Prisoner of Azkaban,ג׳יי. קיי. רולינג,J.K. Rowling,107253,TRUE,TRUE
+hp4,en,book,הארי פוטר וגביע האש,Harry Potter and the Goblet of Fire,ג׳יי. קיי. רולינג,J.K. Rowling,190637,TRUE,TRUE
+hp5,en,book,הארי פוטר ומסדר עוף החול,Harry Potter and the Order of the Phoenix,ג׳יי. קיי. רולינג,J.K. Rowling,257045,TRUE,TRUE
+hp6,en,book,הארי פוטר והנסיך חצוי הדם,Harry Potter and the Half-Blood Prince,ג׳יי. קיי. רולינג,J.K. Rowling,168923,TRUE,TRUE
+hp7,en,book,הארי פוטר ואוצרות המוות,Harry Potter and the Deathly Hallows,ג׳יי. קיי. רולינג,J.K. Rowling,198227,TRUE,TRUE
+harry-potter,en,series,הארי פוטר,Harry Potter,ג׳יי. קיי. רולינג,J.K. Rowling,1084170,TRUE,TRUE
+hobbit,en,book,ההוביט,The Hobbit,ג׳.ר.ר. טולקין,J.R.R. Tolkien,95356,TRUE,TRUE
+fellowship,en,book,אחוות הטבעת,The Fellowship of the Ring,ג׳.ר.ר. טולקין,J.R.R. Tolkien,187790,TRUE,TRUE
+lotr,en,book,שר הטבעות,The Lord of the Rings,ג׳.ר.ר. טולקין,J.R.R. Tolkien,481103,TRUE,TRUE
+hunger-games,en,book,משחקי הרעב,The Hunger Games,סוזן קולינס,Suzanne Collins,99750,TRUE,TRUE
+catching-fire,en,book,התלקחות,Catching Fire,סוזן קולינס,Suzanne Collins,101564,TRUE,TRUE
+mockingjay,en,book,עורבני חקיין,Mockingjay,סוזן קולינס,Suzanne Collins,100269,TRUE,TRUE
+hunger-games-series,en,series,משחקי הרעב,Hunger Games,סוזן קולינס,Suzanne Collins,301583,TRUE,TRUE
+twilight,en,book,דמדומים,Twilight,סטפני מאייר,Stephenie Meyer,118975,TRUE,TRUE
+1984,en,book,1984,Nineteen Eighty-Four,ג׳ורג׳ אורוול,George Orwell,88942,TRUE,TRUE
+animal-farm,en,book,חוות החיות,Animal Farm,ג׳ורג׳ אורוול,George Orwell,29966,TRUE,TRUE
+gatsby,en,book,גטסבי הגדול,The Great Gatsby,פ. סקוט פיצג׳רלד,F. Scott Fitzgerald,47094,TRUE,TRUE
+catcher,en,book,התפסן בשדה השיפון,The Catcher in the Rye,ג׳. ד. סלינג׳ר,J.D. Salinger,73404,TRUE,TRUE
+mockingbird,en,book,אל תיגע בזמיר,To Kill a Mockingbird,הארפר לי,Harper Lee,100388,TRUE,TRUE
+pride-and-prejudice,en,book,גאווה ודעה קדומה,Pride and Prejudice,ג׳יין אוסטן,Jane Austen,122685,TRUE,TRUE
+frankenstein,en,book,פרנקנשטיין,Frankenstein,מרי שלי,Mary Shelley,74861,TRUE,TRUE
+dracula,en,book,דרקולה,Dracula,בראם סטוקר,Bram Stoker,160000,TRUE,TRUE
+jane-eyre,en,book,ג׳יין אייר,Jane Eyre,שרלוט ברונטה,Charlotte Brontë,183858,TRUE,TRUE
+moby-dick,en,book,מובי דיק,Moby-Dick,הרמן מלוויל,Herman Melville,209117,TRUE,TRUE
+war-and-peace,en,book,מלחמה ושלום,War and Peace,לב טולסטוי,Leo Tolstoy,587287,TRUE,TRUE
+les-miserables,en,book,עלובי החיים,Les Misérables,ויקטור הוגו,Victor Hugo,545925,TRUE,TRUE
+crime-and-punishment,en,book,החטא ועונשו,Crime and Punishment,פיודור דוסטויבסקי,Fyodor Dostoevsky,211591,TRUE,TRUE
+alice,en,book,אליס בארץ הפלאות,Alice's Adventures in Wonderland,לואיס קרול,Lewis Carroll,26435,TRUE,TRUE
+lion-witch-wardrobe,en,book,"האריה, המכשפה וארון הבגדים","The Lion, the Witch and the Wardrobe",ק. ס. לואיס,C.S. Lewis,38421,TRUE,TRUE
+brave-new-world,en,book,עולם חדש מופלא,Brave New World,אלדוס האקסלי,Aldous Huxley,64531,TRUE,TRUE
+da-vinci-code,en,book,צופן דה וינצ׳י,The Da Vinci Code,דן בראון,Dan Brown,138978,TRUE,TRUE
+dune,en,book,חולית,Dune,פרנק הרברט,Frank Herbert,187240,TRUE,TRUE
+game-of-thrones,en,book,משחקי הכס,A Game of Thrones,ג׳ורג׳ ר. ר. מרטין,George R.R. Martin,292727,TRUE,TRUE
+kjv-bible,en,text,התנ״ך והברית החדשה בתרגום קינג ג׳יימס,the King James Bible,,,783137,TRUE,FALSE
+shakespeare,en,text,כל כתבי שייקספיר,the complete works of Shakespeare,ויליאם שייקספיר,William Shakespeare,884421,TRUE,TRUE
+tanakh,he,text,התנ״ך,the Hebrew Bible,,,306757,TRUE,TRUE
+genesis,he,text,ספר בראשית,the Book of Genesis,,,20755,TRUE,TRUE
+psalms,he,text,ספר תהילים,the Book of Psalms,,,19816,TRUE,TRUE
+esther,he,text,מגילת אסתר,the Book of Esther,,,3103,TRUE,TRUE
+song-of-songs,he,text,שיר השירים,the Song of Songs,,,1273,TRUE,TRUE
+ruth,he,text,מגילת רות,the Book of Ruth,,,1308,TRUE,TRUE
+little-women,en,book,נשים קטנות,Little Women,לואיזה מיי אלקוט,Louisa May Alcott,186406,TRUE,TRUE
+great-expectations,en,book,תקוות גדולות,Great Expectations,צ׳ארלס דיקנס,Charles Dickens,185414,TRUE,TRUE
+oliver-twist,en,book,אוליבר טוויסט,Oliver Twist,צ׳ארלס דיקנס,Charles Dickens,157785,TRUE,TRUE
+tom-sawyer,en,book,הרפתקאות טום סוייר,The Adventures of Tom Sawyer,מארק טוויין,Mark Twain,70812,TRUE,TRUE
+treasure-island,en,book,אי המטמון,Treasure Island,רוברט לואיס סטיבנסון,Robert Louis Stevenson,68365,TRUE,TRUE
+monte-cristo,en,book,הרוזן ממונטה קריסטו,The Count of Monte Cristo,אלכסנדר דיומא,Alexandre Dumas,461521,TRUE,TRUE
+romeo-and-juliet,en,book,רומיאו ויוליה,Romeo and Juliet,ויליאם שייקספיר,William Shakespeare,25997,TRUE,TRUE
+1,en,speech,נאום גטיסברג,Gettysburg Address,אברהם לינקולן,Abraham Lincoln,271,FALSE,
+2,en,speech,יש לי חלום,I Have a Dream,מרטין לותר קינג ג'וניור,Martin Luther King Jr.,1748,FALSE,
+3,en,speech,נאום ההשבעה של ג'ון פ. קנדי,John F. Kennedy's Inaugural Address,ג'ון פ. קנדי,John F. Kennedy,1338,FALSE,
+4,en,speech,"נאום ""נילחם על החופים""",We Shall Fight on the Beaches,וינסטון צ'רצ'יל,Winston Churchill,3767,FALSE,
+5,he,speech,"נאום ""די לדמעות ולדם""","""Enough of Blood and Tears"" Speech",יצחק רבין,Yitzhak Rabin,477,FALSE,
+6,en,document,מגילת העצמאות של ארצות הברית,United States Declaration of Independence,תומאס ג'פרסון (מחבר ראשי),Thomas Jefferson (principal author),1319,FALSE,
+7,en,document,חוקת ארצות הברית,Constitution of the United States,ועידת פילדלפיה,U.S. Constitutional Convention (1787),4492,FALSE,
+8,en,document,ההכרזה האוניברסלית על זכויות האדם,Universal Declaration of Human Rights,"העצרת הכללית של האו""ם",UN General Assembly,1812,FALSE,
+9,en,document,הצהרת בלפור,Balfour Declaration,ארתור ג'יימס בלפור,Arthur James Balfour,67,FALSE,
+10,he,document,מגילת העצמאות,Israeli Declaration of Independence,מועצת העם; הוקראה על ידי דוד בן־גוריון,People's Council; proclaimed by David Ben-Gurion,649,FALSE,
+11,he,scripture,עשרת הדיברות,The Ten Commandments,"תנ""ך (שמות כ)",Hebrew Bible (Exodus 20),139,FALSE,
+12,he,prayer,קריאת שמע,Shema Yisrael,"תנ""ך (דברים ו)",Hebrew Bible (Deuteronomy 6),42,FALSE,
+13,he,scripture,"מזמור כ""ג (""ה' רועי"")",Psalm 23,מיוחס לדוד המלך,Attributed to King David,50,FALSE,
+14,arc,prayer,קדיש יתום,Mourner's Kaddish,ליטורגיה יהודית,Jewish liturgy,75,FALSE,
+15,en,prayer,תפילת האב,The Lord's Prayer,הבשורה על-פי מתי,Gospel of Matthew,66,FALSE,
+16,en,poem,אוזימנדיאס,Ozymandias,פרסי ביש שלי,Percy Bysshe Shelley,111,FALSE,
+17,en,poem,הקולוסוס החדש,The New Colossus,אמה לזרוס,Emma Lazarus,105,FALSE,
+18,en,poem,"אינוויקטוס (""בלתי מנוצח"")",Invictus,ויליאם ארנסט הנלי,William Ernest Henley,103,FALSE,
+19,en,poem,אם,If—,רדיארד קיפלינג,Rudyard Kipling,288,FALSE,
+20,en,poem,העורב,The Raven,אדגר אלן פו,Edgar Allan Poe,1088,FALSE,
+21,he,poem,על השחיטה,On the Slaughter,חיים נחמן ביאליק,Hayim Nahman Bialik,121,FALSE,
+22,he,anthem,התקווה (המנון ישראל),Hatikvah,נפתלי הרץ אימבר,Naftali Herz Imber,28,FALSE,
+23,he,song,ירושלים של זהב,Jerusalem of Gold,נעמי שמר,Naomi Shemer,160,FALSE,
+24,he,song,שיר הרעות,HaReut (Song of Friendship),חיים גורי,Haim Gouri,93,FALSE,

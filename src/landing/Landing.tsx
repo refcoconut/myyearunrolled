@@ -1,0 +1,188 @@
+import { motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { useI18n } from '../i18n';
+import { PALETTES } from '../ui/theme';
+import { ShapeField } from '../ui/Shapes';
+import { Rise, Words } from '../ui/Motion';
+import { Icon } from '../ui/Icon';
+import { Check, FileArchive, FolderOpen, Sparkles, Wrench } from 'lucide-react';
+import { canPickDirectory, fromDrop, fromFileList, fromZip, pickDirectory, type ArchiveSource } from '../archive/sources';
+
+interface Props {
+  onSource: (get: () => Promise<ArchiveSource>) => void;
+  onDemo: () => void;
+  onDev?: () => void;
+  onToggleLang: () => void;
+  error: string | null;
+}
+
+export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props) {
+  const { t } = useI18n();
+  const pal = PALETTES.grape;
+  const folderInput = useRef<HTMLInputElement>(null);
+  const zipInput = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+
+  useEffect(() => {
+    let depth = 0;
+    const enter = (e: DragEvent) => {
+      if (!e.dataTransfer?.types.includes('Files')) return;
+      e.preventDefault();
+      depth++;
+      setDragging(true);
+    };
+    const over = (e: DragEvent) => e.preventDefault();
+    const leave = () => {
+      depth = Math.max(0, depth - 1);
+      if (!depth) setDragging(false);
+    };
+    const drop = (e: DragEvent) => {
+      e.preventDefault();
+      depth = 0;
+      setDragging(false);
+      const dt = e.dataTransfer;
+      if (dt) {
+        const p = fromDrop(dt);
+        onSource(() => p);
+      }
+    };
+    window.addEventListener('dragenter', enter);
+    window.addEventListener('dragover', over);
+    window.addEventListener('dragleave', leave);
+    window.addEventListener('drop', drop);
+    return () => {
+      window.removeEventListener('dragenter', enter);
+      window.removeEventListener('dragover', over);
+      window.removeEventListener('dragleave', leave);
+      window.removeEventListener('drop', drop);
+    };
+  }, [onSource]);
+
+  const pickFolder = () => {
+    if (canPickDirectory()) onSource(pickDirectory);
+    else folderInput.current?.click();
+  };
+
+  const btn = 'inline-flex items-center gap-2 rounded-full border-0 px-6 py-4 text-lg font-black transition-transform hover:scale-[1.03] active:scale-95';
+
+  return (
+    <div className="min-h-[100dvh] overflow-x-hidden" style={{ background: pal.bg, color: pal.ink }}>
+      <section className="relative flex min-h-[100dvh] flex-col items-center justify-center px-6 pb-16 pt-24 text-center">
+        <div className="absolute inset-0 overflow-hidden">
+          <ShapeField seed={11} pal={pal} />
+          <div className="grain" />
+        </div>
+
+        <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-5 py-4">
+          <span className="kicker text-sm">{t.appName}</span>
+          <button onClick={onToggleLang} className="rounded-full border-0 bg-white/10 px-4 py-2 text-sm font-bold text-inherit backdrop-blur">
+            {t.common.language}
+          </button>
+        </div>
+
+        <div className="relative z-10 max-w-3xl">
+          <h1 className="display text-[clamp(52px,11vw,132px)]">
+            <Words text={t.landing.title1} />
+            <br />
+            <span style={{ color: pal.accent }}>
+              <Words text={t.landing.title2} delay={0.35} />
+            </span>
+          </h1>
+          <Rise delay={0.7} className="mx-auto mt-6 max-w-xl text-[clamp(17px,2.2vw,21px)] font-medium leading-relaxed opacity-90">
+            {t.landing.sub}
+          </Rise>
+
+          <Rise delay={1} className="mt-10 flex flex-wrap items-center justify-center gap-3">
+            <button className={btn} style={{ background: pal.accent, color: pal.bg }} onClick={pickFolder}>
+              <Icon as={FolderOpen} /> {t.landing.pickFolder}
+            </button>
+            <button className={btn} style={{ background: pal.ink, color: pal.bg }} onClick={() => zipInput.current?.click()}>
+              <Icon as={FileArchive} /> {t.landing.pickZip}
+            </button>
+          </Rise>
+          <Rise delay={1.15} className="mt-4 text-sm opacity-75">
+            {t.landing.drop}
+          </Rise>
+          <Rise delay={1.3} className="mt-6 flex flex-wrap justify-center gap-3">
+            <button onClick={onDemo} className="inline-flex items-center gap-2 rounded-full border-2 bg-transparent px-5 py-2.5 text-base font-bold text-inherit" style={{ borderColor: `${pal.ink}55` }}>
+              <Icon as={Sparkles} /> {t.landing.demo}
+            </button>
+            {onDev && (
+              <button onClick={onDev} className="inline-flex items-center gap-2 rounded-full border-2 border-dashed bg-transparent px-5 py-2.5 text-base font-bold text-inherit" style={{ borderColor: pal.accent2 }}>
+                <Icon as={Wrench} /> {t.landing.dev}
+              </button>
+            )}
+          </Rise>
+
+          {error && (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mx-auto mt-8 max-w-lg rounded-2xl px-5 py-4 text-base font-semibold" style={{ background: pal.accent2, color: pal.bg }}>
+              {error}
+            </motion.div>
+          )}
+        </div>
+
+        <input
+          ref={folderInput}
+          type="file"
+          className="hidden"
+          {...{ webkitdirectory: '' }}
+          multiple
+          onChange={(e) => {
+            const files = e.target.files;
+            if (files?.length) onSource(async () => fromFileList(files));
+            e.target.value = '';
+          }}
+        />
+        <input
+          ref={zipInput}
+          type="file"
+          accept=".zip,application/zip"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) onSource(() => fromZip(f));
+            e.target.value = '';
+          }}
+        />
+      </section>
+
+      <section className="relative z-10 mx-auto grid max-w-5xl gap-6 px-6 pb-20 md:grid-cols-2">
+        <div className="rounded-[28px] p-7" style={{ background: pal.accent, color: pal.bg }}>
+          <h2 className="display text-4xl">{t.landing.privacyTitle}</h2>
+          <ul className="mt-5 space-y-3 text-[17px] font-semibold leading-snug">
+            {t.landing.privacy.map((p) => (
+              <li key={p} className="flex gap-3">
+                <Icon as={Check} className="mt-[3px] text-[18px]" strokeWidth={3} />
+                <span>{p}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="rounded-[28px] p-7" style={{ background: 'rgba(255,255,255,0.08)' }}>
+          <h2 className="display text-4xl">{t.landing.howTitle}</h2>
+          <ol className="mt-5 space-y-3 text-[17px] font-medium leading-snug">
+            {t.landing.how.map((p, i) => (
+              <li key={p} className="flex gap-3">
+                <span className="display grid h-8 w-8 shrink-0 place-items-center rounded-full text-lg" style={{ background: pal.accent2, color: pal.bg }}>
+                  {i + 1}
+                </span>
+                <span>{p}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <p className="text-center text-sm opacity-60 md:col-span-2">
+          {t.appName} · {t.notAffiliated}
+        </p>
+      </section>
+
+      {dragging && (
+        <div className="pointer-events-none fixed inset-4 z-50 grid place-items-center rounded-[36px] border-4 border-dashed" style={{ borderColor: pal.accent, background: `${pal.bg}dd` }}>
+          <div className="display text-6xl" style={{ color: pal.accent }}>
+            {t.landing.dropHere}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

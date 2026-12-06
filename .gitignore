@@ -1,0 +1,12 @@
+# Private X archive data – never commit
+twitter-*/
+*.zip
+.env.local
+.env.*.local
+
+node_modules/
+dist/
+coverage/
+.DS_Store
+*.log
+*.tsbuildinfo
