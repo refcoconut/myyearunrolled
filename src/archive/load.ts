@@ -6,6 +6,7 @@ export async function loadRaw(
   layout: ArchiveLayout,
   readText: (path: string) => Promise<string>,
   onStep?: (key: DataKey, done: number, total: number) => void,
+  onSkip?: (key: DataKey, err: unknown) => void,
 ): Promise<RawArchive> {
   const keys = (Object.keys(layout.files) as DataKey[]).filter((k) => layout.files[k].length);
   const out: Record<string, any[]> = {};
@@ -18,7 +19,8 @@ export async function loadRaw(
         if (Array.isArray(data)) for (const item of data) merged.push(item);
       } catch (e) {
         if (key === 'tweets') throw e;
-        console.warn(`[unrolled] skipped ${path}:`, (e as Error).message);
+        if (onSkip) onSkip(key, e);
+        else console.warn(`[unrolled] skipped ${path}:`, (e as Error).message);
       }
     }
     out[key] = merged;

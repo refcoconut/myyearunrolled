@@ -167,7 +167,7 @@ export function Dashboard({ stats: s, tz, onYear, onTz, onBack, onToggleLang, on
               {t.sensitive.toggle}
             </button>
           )}
-          <button onClick={onToggleLang} className="rounded-full border-0 bg-white/10 px-3 py-2 text-sm font-bold text-white">
+          <button onClick={onToggleLang} className="rounded-full border-0 bg-white/10 px-3 py-2 text-sm font-bold text-white" aria-label={t.common.languageName} title={t.common.languageName} lang={t.common.languageTag}>
             {t.common.language}
           </button>
           <button onClick={onNewArchive} className="rounded-full border-0 bg-white/10 px-3 py-2 text-sm font-bold text-white">

@@ -3,6 +3,7 @@ import { locate } from '../archive/locate';
 import type { PostLite, YearKey, YearStats } from '../stats/types';
 import type { SkipRange } from '../stats/skip';
 import type { ReadyInfo, WorkerIn, WorkerOut } from './archive.worker';
+import { log } from '../telemetry';
 
 export type { ReadyInfo };
 
@@ -38,11 +39,17 @@ export class ArchiveClient {
     } else if (m.type === 'result') {
       this.pending.get(m.id)?.resolve(m.data);
       this.pending.delete(m.id);
+    } else if (m.type === 'log') {
+      log.warn(m.message, m.attrs);
     } else if (m.type === 'error') {
+      // Keep the worker's own error type and stack, so error reports point at the real cause.
+      const err = new Error(m.message);
+      if (m.name) err.name = m.name;
+      if (m.stack) err.stack = m.stack;
       if (m.id != null && this.pending.has(m.id)) {
-        this.pending.get(m.id)!.reject(new Error(m.message));
+        this.pending.get(m.id)!.reject(err);
         this.pending.delete(m.id);
-      } else this.onFail?.(new Error(m.message));
+      } else this.onFail?.(err);
     }
   }
 
@@ -70,9 +77,9 @@ export class ArchiveClient {
     return done;
   }
 
-  demo(tz: string, lang: 'en' | 'he'): Promise<ReadyInfo> {
+  demo(tz: string, lang: 'en' | 'he', now = Date.now()): Promise<ReadyInfo> {
     const done = this.waitReady();
-    this.post({ type: 'demo', tz, lang });
+    this.post({ type: 'demo', tz, lang, now });
     return done;
   }
 

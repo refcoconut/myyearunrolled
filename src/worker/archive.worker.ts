@@ -9,7 +9,7 @@ import { makeSampleRaw } from '../demo/sample';
 
 export type WorkerIn =
   | { type: 'load'; layout: ArchiveLayout; blobs: Record<string, Blob>; tz: string }
-  | { type: 'demo'; tz: string; lang: 'en' | 'he' }
+  | { type: 'demo'; tz: string; lang: 'en' | 'he'; now: number }
   | { type: 'compute'; id: number; year: YearKey; tz: string; skip?: SkipRange | null }
   | { type: 'day'; id: number; tz: string; key: string; skip?: SkipRange | null }
   | { type: 'word'; id: number; tz: string; year: YearKey; word: string; skip?: SkipRange | null };
@@ -25,7 +25,8 @@ export type WorkerOut =
   | { type: 'progress'; stage: 'parsing' | 'normalizing'; done: number; total: number; label?: string; posts?: number }
   | { type: 'ready'; info: ReadyInfo }
   | { type: 'result'; id: number; data: unknown }
-  | { type: 'error'; id?: number; message: string };
+  | { type: 'error'; id?: number; message: string; name?: string; stack?: string }
+  | { type: 'log'; level: 'warn'; message: string; attrs?: Record<string, string> };
 
 let ds: Dataset | null = null;
 const post = (m: WorkerOut) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(m);
@@ -56,6 +57,8 @@ self.onmessage = async (e: MessageEvent<WorkerIn>) => {
             return b.text();
           },
           (key, done, total) => post({ type: 'progress', stage: 'parsing', done, total, label: key }),
+          // A part of the archive that could not be read is skipped. Report which kind of file, never its content.
+          (key, err) => post({ type: 'log', level: 'warn', message: 'archive file skipped', attrs: { file: key, error: err instanceof Error ? err.name : 'unknown' } }),
         );
         const tweetCount = raw.tweets.length + (raw.communityTweets?.length ?? 0);
         ds = normalize(raw, (p) => post({ type: 'progress', stage: 'normalizing', done: p, total: 1, posts: tweetCount }));
@@ -63,7 +66,7 @@ self.onmessage = async (e: MessageEvent<WorkerIn>) => {
         break;
       }
       case 'demo': {
-        ds = normalize(makeSampleRaw(Date.now(), msg.lang));
+        ds = normalize(makeSampleRaw(msg.now, msg.lang));
         ds.meta.isDemo = true;
         ready(msg.tz);
         break;
@@ -85,6 +88,7 @@ self.onmessage = async (e: MessageEvent<WorkerIn>) => {
       }
     }
   } catch (err) {
-    post({ type: 'error', id: 'id' in msg ? msg.id : undefined, message: err instanceof Error ? err.message : String(err) });
+    const e = err instanceof Error ? err : null;
+    post({ type: 'error', id: 'id' in msg ? msg.id : undefined, message: e ? e.message : String(err), name: e?.name, stack: e?.stack });
   }
 };

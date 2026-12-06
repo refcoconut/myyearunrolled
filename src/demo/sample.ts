@@ -60,7 +60,12 @@ const HE = {
 };
 
 export function makeSampleRaw(now: number, lang: 'en' | 'he' = 'en'): RawArchive {
+  // Same seed and the same sequence of random draws in both languages, so switching
+  // language changes only the words, never the numbers.
+  seq = 0n;
   const r = rng(20260101);
+  const bank = lang === 'he' ? HE : EN;
+  const themes = lang === 'he' ? THEMES_HE : THEMES_EN;
   const pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)];
   const me = { id: '1000000000000000001', handle: 'sample_user', name: lang === 'he' ? 'משתמש לדוגמה' : 'Sample User' };
   const genDate = new Date(now);
@@ -102,9 +107,8 @@ export function makeSampleRaw(now: number, lang: 'en' | 'he' = 'en'): RawArchive
       for (let k = 0; k < n; k++) {
         const ts = start + d * 864e5 + pickHour() * 36e5 + Math.floor(r() * 36e5);
         if (ts > end) continue;
-        const bank = lang === 'he' && r() < 0.8 ? HE : EN;
-        const theme = (bank === HE ? THEMES_HE : THEMES_EN)[m];
-        const t = r() < 0.6 ? theme : (bank === HE ? THEMES_HE : THEMES_EN)[Math.floor(r() * 12)];
+        const theme = themes[m];
+        const t = r() < 0.6 ? theme : themes[Math.floor(r() * 12)];
         const fill = (s: string) => s.replace(/\{t\}/g, t).replace(/\{n\}/g, String(1 + Math.floor(r() * 90)));
         const id = snowflake(ts);
         const kindRoll = r();
@@ -114,14 +118,14 @@ export function makeSampleRaw(now: number, lang: 'en' | 'he' = 'en'): RawArchive
           favorite_count: '0',
           retweet_count: '0',
           source: r() < 0.7 ? '<a href="http://twitter.com/download/iphone">Twitter for iPhone</a>' : '<a href="https://mobile.twitter.com">Twitter Web App</a>',
-          lang: bank === HE ? 'iw' : 'en',
+          lang: lang === 'he' ? 'iw' : 'en',
           entities: { hashtags: [], user_mentions: [], urls: [] },
         };
         const viral = r() < 0.01 ? 40 + Math.floor(r() * 900) : 0;
         const likesFor = (mult: number) => String(Math.floor((r() ** 2.2) * 40 * mult) + viral);
         if (kindRoll < 0.15) {
           const who = pickPerson();
-          base.full_text = `RT @${who}: ${fill(pick(EN.orig))}`;
+          base.full_text = `RT @${who}: ${fill(pick(bank.orig))}`;
           base.entities.user_mentions = [{ screen_name: who, id_str: '9' + who.length }];
         } else if (kindRoll < 0.6) {
           const who = pickPerson();
@@ -145,7 +149,7 @@ export function makeSampleRaw(now: number, lang: 'en' | 'he' = 'en'): RawArchive
         } else {
           base.full_text = fill(pick(bank.orig));
           if (r() < 0.12) {
-            const tag = THEMES_EN[m];
+            const tag = themes[m];
             base.full_text += ` #${tag}`;
             base.entities.hashtags = [{ text: tag }];
           }
@@ -179,7 +183,7 @@ export function makeSampleRaw(now: number, lang: 'en' | 'he' = 'en'): RawArchive
       const nl = Math.round(28 * scale * r());
       for (let k = 0; k < nl; k++) {
         const ts = start + d * 864e5 + Math.floor(r() * 864e5);
-        likes.push({ like: { tweetId: snowflake(ts), fullText: fill2(pick(EN.orig), THEMES_EN[m]) } });
+        likes.push({ like: { tweetId: snowflake(ts), fullText: fill2(pick(bank.orig), themes[m]) } });
       }
     }
   }
@@ -190,7 +194,7 @@ export function makeSampleRaw(now: number, lang: 'en' | 'he' = 'en'): RawArchive
   });
   const savedSearches = [
     { q: lang === 'he' ? 'פודקאסט עברי' : 'podcast recommendations', at: Date.UTC(curYear, 2, 14) },
-    { q: '#buildinpublic', at: Date.UTC(curYear - 1, 9, 2) },
+    { q: lang === 'he' ? '#בונים_בפומבי' : '#buildinpublic', at: Date.UTC(curYear - 1, 9, 2) },
     { q: `from:${me.handle}`, at: Date.UTC(curYear - 2, 4, 20) },
   ].map((x) => ({ savedSearch: { savedSearchId: snowflake(x.at), query: x.q } }));
   const spaces = [Date.UTC(curYear, 1, 8, 19), Date.UTC(curYear, 5, 21, 20)].map((at, i) => ({

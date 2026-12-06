@@ -43,24 +43,32 @@ function devArchive(dir: string | undefined): Plugin {
   };
 }
 
-const CSP =
-  "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'";
+// connect-src allows exactly one other origin, the telemetry host, and only when a
+// PostHog key is set for the build. Without a key the page can reach no other site.
+function cspFor(telemetryOrigin: string | null) {
+  const connect = ["'self'", 'blob:', 'data:', ...(telemetryOrigin ? [telemetryOrigin] : [])].join(' ');
+  return `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src ${connect}; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'`;
+}
 
-function csp(): Plugin {
+function csp(telemetryOrigin: string | null): Plugin {
   return {
     name: 'csp',
     apply: 'build',
     transformIndexHtml(html) {
-      return html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`);
+      return html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${cspFor(telemetryOrigin)}" />`);
     },
   };
 }
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
+  const telemetryOrigin = env.VITE_POSTHOG_KEY ? new URL(env.VITE_POSTHOG_HOST || 'https://eu.i.posthog.com').origin : null;
+  const pkg = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
+  const version = `${pkg.version}+${(process.env.GITHUB_SHA || 'local').slice(0, 7)}`;
   return {
     base: './',
-    plugins: [react(), tailwindcss(), devArchive(env.ARCHIVE_DIR), csp()],
+    plugins: [react(), tailwindcss(), devArchive(env.ARCHIVE_DIR), csp(telemetryOrigin)],
+    define: { __APP_VERSION__: JSON.stringify(version) },
     worker: { format: 'es' },
     server: { port: 5199 },
     test: { environment: 'node', include: ['tests/**/*.test.ts'] },

@@ -32,6 +32,12 @@ export const en = {
   tagline: 'Your year on X, unrolled.',
   notAffiliated: 'Not affiliated with X Corp.',
 
+  crash: {
+    title: 'Something broke on our side.',
+    body: 'Reloading usually fixes it. Your archive was never uploaded, so nothing is lost.',
+    reload: 'Reload',
+  },
+
   landing: {
     title1: 'Your year on X,',
     title2: 'unrolled.',
@@ -42,12 +48,19 @@ export const en = {
     dropHere: 'Drop it like it’s hot',
     demo: 'Try it with a sample archive',
     dev: 'Load dev archive',
-    privacyTitle: 'Your data never leaves this tab',
+    privacyTitle: 'Your archive never leaves this tab',
     privacy: [
-      'Nothing is uploaded. All the math happens in your browser.',
+      'Your archive is never uploaded. All the math happens in your browser.',
       'We never open your DMs, email, phone number or IP history.',
-      'No analytics, no tracking, no servers.',
     ],
+    noTelemetry: 'No analytics, no tracking, no servers.',
+    telemetry: {
+      on: 'To fix bugs we count anonymous usage and errors: no IP, no cookies, nothing from your archive.',
+      errors: 'Your browser asks not to be tracked, so we only send anonymous error reports: no IP, no cookies, nothing from your archive.',
+      off: 'Anonymous usage stats and error reports are off.',
+      turnOff: 'Turn off',
+      turnOn: 'Turn on',
+    },
     howTitle: 'Getting your archive',
     how: [
       'On X: Settings → Your account → Download an archive of your data.',
@@ -96,7 +109,9 @@ export const en = {
     pause: 'Pause',
     play: 'Play',
     year: 'Year',
-    language: 'עברית',
+    language: 'HE',
+    languageName: 'עברית',
+    languageTag: 'he',
     openOnX: 'Open on X',
     newArchive: 'Open another archive',
     demoBadge: 'Sample data',

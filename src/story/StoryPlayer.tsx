@@ -21,9 +21,13 @@ interface Props {
   onToggleLang: () => void;
   onShareSlide: (def: SlideDef) => void;
   startAt?: number;
+  /** New stats for the same story (the sample archive switched language): stay on the current slide. */
+  keepPlace?: boolean;
+  /** Called whenever a slide is shown. */
+  onSlide?: (id: string, index: number, total: number) => void;
 }
 
-export function StoryPlayer({ stats, slides, seed, actions, onExit, onToggleLang, onShareSlide, startAt = 0 }: Props) {
+export function StoryPlayer({ stats, slides, seed, actions, onExit, onToggleLang, onShareSlide, startAt = 0, keepPlace = false, onSlide }: Props) {
   const { t, f, lang } = useI18n();
   const noAnim = useNoAnim();
   const [index, setIndex] = useState(Math.min(startAt, slides.length - 1));
@@ -67,11 +71,32 @@ export function StoryPlayer({ stats, slides, seed, actions, onExit, onToggleLang
   const next = useCallback((o?: { x: number; y: number }) => go(index + 1, o), [go, index]);
   const prev = useCallback((o?: { x: number; y: number }) => go(index - 1, o), [go, index]);
 
+  // The slide shown in the last committed render. Updated by the effect below this one,
+  // so when new slides arrive the reset effect still sees the previous slide's id.
+  const shownId = useRef<string | undefined>(undefined);
+  const keepPlaceRef = useRef(keepPlace);
+  keepPlaceRef.current = keepPlace;
   useEffect(() => {
+    if (keepPlaceRef.current && shownId.current) {
+      const at = slides.findIndex((s) => s.id === shownId.current);
+      if (at >= 0) {
+        setIndex(at);
+        return;
+      }
+    }
     setIndex(Math.min(startAt, slides.length - 1));
     setAnswered({});
     elapsed.current = 0;
   }, [slides, startAt]);
+  useEffect(() => {
+    shownId.current = slides[index]?.id;
+  });
+  const onSlideRef = useRef(onSlide);
+  onSlideRef.current = onSlide;
+  useEffect(() => {
+    const d = slides[index];
+    if (d) onSlideRef.current?.(d.id, index, slides.length);
+  }, [index, slides]);
 
   useEffect(() => {
     let raf = 0;
@@ -270,7 +295,7 @@ export function StoryPlayer({ stats, slides, seed, actions, onExit, onToggleLang
             >
               <Icon as={paused || reading ? Play : Pause} className="text-[15px]" />
             </button>
-            <button className={btn} style={{ background: `${pal.ink}22`, color: pal.ink }} onClick={onToggleLang}>
+            <button className={btn} style={{ background: `${pal.ink}22`, color: pal.ink }} onClick={onToggleLang} aria-label={t.common.languageName} title={t.common.languageName} lang={t.common.languageTag}>
               {t.common.language}
             </button>
             <button className={btn} style={{ background: `${pal.ink}22`, color: pal.ink }} onClick={onExit} aria-label={t.common.close}>

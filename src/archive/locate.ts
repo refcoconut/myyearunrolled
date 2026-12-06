@@ -1,5 +1,6 @@
 import type { ArchiveSource } from './sources';
 import { parseYtd } from './parseYtd';
+import { log } from '../telemetry';
 
 export type DataKey =
   | 'tweets'
@@ -90,7 +91,8 @@ export async function locate(source: ArchiveSource): Promise<ArchiveLayout> {
   if (manifestPath) {
     try {
       manifestRaw = parseYtd(await (await source.blob(manifestPath)).text());
-    } catch {
+    } catch (e) {
+      log.warn('manifest.js unreadable', { error: e instanceof Error ? e.name : 'unknown' });
       manifestRaw = null;
     }
   }

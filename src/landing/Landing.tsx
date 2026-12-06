@@ -7,9 +7,11 @@ import { Rise, Words } from '../ui/Motion';
 import { Icon } from '../ui/Icon';
 import { Check, FileArchive, FolderOpen, Sparkles, Wrench } from 'lucide-react';
 import { canPickDirectory, fromDrop, fromFileList, fromZip, pickDirectory, type ArchiveSource } from '../archive/sources';
+import { setTelemetryOptOut, telemetryMode } from '../telemetry';
 
 interface Props {
-  onSource: (get: () => Promise<ArchiveSource>) => void;
+  /** `via` is how the archive was chosen, for telemetry when it cannot be opened. */
+  onSource: (get: () => Promise<ArchiveSource>, via: string) => void;
   onDemo: () => void;
   onDev?: () => void;
   onToggleLang: () => void;
@@ -22,6 +24,7 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
   const folderInput = useRef<HTMLInputElement>(null);
   const zipInput = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const [telemetry, setTelemetry] = useState(telemetryMode);
 
   useEffect(() => {
     let depth = 0;
@@ -43,7 +46,7 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
       const dt = e.dataTransfer;
       if (dt) {
         const p = fromDrop(dt);
-        onSource(() => p);
+        onSource(() => p, 'drop');
       }
     };
     window.addEventListener('dragenter', enter);
@@ -59,7 +62,7 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
   }, [onSource]);
 
   const pickFolder = () => {
-    if (canPickDirectory()) onSource(pickDirectory);
+    if (canPickDirectory()) onSource(pickDirectory, 'folder');
     else folderInput.current?.click();
   };
 
@@ -75,7 +78,7 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
 
         <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-5 py-4">
           <span className="kicker text-sm">{t.appName}</span>
-          <button onClick={onToggleLang} className="rounded-full border-0 bg-white/10 px-4 py-2 text-sm font-bold text-inherit backdrop-blur">
+          <button onClick={onToggleLang} className="rounded-full border-0 bg-white/10 px-4 py-2 text-sm font-bold text-inherit backdrop-blur" aria-label={t.common.languageName} title={t.common.languageName} lang={t.common.languageTag}>
             {t.common.language}
           </button>
         </div>
@@ -129,7 +132,7 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
           multiple
           onChange={(e) => {
             const files = e.target.files;
-            if (files?.length) onSource(async () => fromFileList(files));
+            if (files?.length) onSource(async () => fromFileList(files), 'folder_upload');
             e.target.value = '';
           }}
         />
@@ -140,7 +143,7 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
           className="hidden"
           onChange={(e) => {
             const f = e.target.files?.[0];
-            if (f) onSource(() => fromZip(f));
+            if (f) onSource(() => fromZip(f), 'zip');
             e.target.value = '';
           }}
         />
@@ -156,6 +159,25 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
                 <span>{p}</span>
               </li>
             ))}
+            <li className="flex gap-3">
+              <Icon as={Check} className="mt-[3px] text-[18px]" strokeWidth={3} />
+              {telemetry === 'none' ? (
+                <span>{t.landing.noTelemetry}</span>
+              ) : (
+                <span>
+                  {t.landing.telemetry[telemetry]}{' '}
+                  <button
+                    className="cursor-pointer border-0 bg-transparent p-0 font-black text-inherit underline underline-offset-4"
+                    onClick={() => {
+                      setTelemetryOptOut(telemetry !== 'off');
+                      setTelemetry(telemetryMode());
+                    }}
+                  >
+                    {telemetry === 'off' ? t.landing.telemetry.turnOn : t.landing.telemetry.turnOff}
+                  </button>
+                </span>
+              )}
+            </li>
           </ul>
         </div>
         <div className="rounded-[28px] p-7" style={{ background: 'rgba(255,255,255,0.08)' }}>

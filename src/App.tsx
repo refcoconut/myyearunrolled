@@ -15,8 +15,11 @@ import type { SlideDef, SummaryActions } from './story/types';
 import { Dashboard } from './explore/Dashboard';
 import { MediaContext, WhoContext, type Who } from './ui/Post';
 import { cardName, renderCard, saveAllCards, shareOrDownload, type CardEnv } from './share/renderCard';
+import { captureError, log, setContext, track } from './telemetry';
 
 type Phase = 'landing' | 'loading' | 'gate' | 'story' | 'explore';
+// How the archive was opened, as a telemetry label. Never the folder or file name.
+const SOURCE_LABEL: Record<ArchiveSource['kind'], string> = { directory: 'folder', files: 'folder_upload', zip: 'zip', entries: 'drop', http: 'dev' };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const params = new URLSearchParams(location.search);
 
@@ -56,6 +59,12 @@ export function App() {
   const [skipPref, setSkipPref] = useState<SkipPref>(loadSkipPref);
   const [afterGate, setAfterGate] = useState<Phase>('story');
   const client = useRef<ArchiveClient | null>(null);
+  const demoNow = useRef(0);
+  const pendingLang = useRef<Lang | null>(null);
+  const keepPlaceFor = useRef<YearStats | null>(null);
+  const shownSlide = useRef<{ id: string; index: number; total: number } | null>(null);
+  // How far into the current story the viewer got, reported once per milestone.
+  const storyRun = useRef<{ stats: YearStats | null; reached: Set<number> }>({ stats: null, reached: new Set() });
   const skipRef = useRef<SkipPref>(skipPref);
   const skipRange = skipPref === 'skip' ? OCT7_RANGE : null;
 
@@ -72,7 +81,10 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = COPY[lang].dir;
+    setContext({ ui_lang: lang });
   }, [lang]);
+
+  const yearKind = useCallback((y: YearKey) => (y === 'all' ? 'all' : y === info?.defaultYear ? 'latest' : 'earlier'), [info]);
 
   useEffect(() => {
     if (!toast) return;
@@ -80,16 +92,35 @@ export function App() {
     return () => clearTimeout(id);
   }, [toast]);
 
-  const toggleLang = useCallback(() => {
-    setLang((l) => {
-      const n = l === 'he' ? 'en' : 'he';
-      saveLang(n);
-      return n;
-    });
-  }, []);
+  const toggleLang = useCallback(async () => {
+    const n: Lang = (pendingLang.current ?? lang) === 'he' ? 'en' : 'he';
+    pendingLang.current = n;
+    saveLang(n);
+    track('language_changed', { to: n, phase });
+    const c = client.current;
+    // The sample archive is generated in the UI language. Regenerate it so the posts,
+    // words and name switch language too, and keep the viewer on the same slide.
+    if (c && info?.meta.isDemo && stats) {
+      try {
+        const inf = await c.demo(tz, n, demoNow.current);
+        const st = await c.compute(stats.year, tz, skipRef.current === 'skip' ? OCT7_RANGE : null);
+        if (pendingLang.current !== n) return;
+        keepPlaceFor.current = st;
+        if (storyRun.current.stats === stats) storyRun.current.stats = st;
+        setInfo(inf);
+        setStats(st);
+      } catch (e) {
+        captureError(e, 'sample_language');
+      }
+    }
+    if (pendingLang.current !== n) return;
+    pendingLang.current = null;
+    setLang(n);
+  }, [lang, info, stats, tz, phase]);
 
   const begin = useCallback(
-    async (load: (c: ArchiveClient) => Promise<ReadyInfo>) => {
+    async (load: (c: ArchiveClient) => Promise<ReadyInfo>, source: string) => {
+      log.info('archive load started', { source });
       setError(null);
       setProgress(null);
       setPhase('loading');
@@ -109,8 +140,15 @@ export function App() {
         const jump = params.get('slide');
         setStartAt(jump ? Math.max(0, slidesFor(st).findIndex((d) => d.id === jump)) : 0);
         enter(st, inf.meta, tz, 'story');
+        track('archive_opened', { source, seconds: Math.round((performance.now() - started) / 100) / 10 });
+        log.info('archive load finished', { source });
       } catch (e) {
         const msg = (e as Error).message;
+        if (msg === 'NO_TWEETS') track('archive_failed', { source, reason: 'no_posts' });
+        else {
+          track('archive_failed', { source, reason: 'error' });
+          captureError(e, 'load');
+        }
         setError(msg === 'NO_TWEETS' ? COPY[lang].landing.errors.NO_TWEETS : `${COPY[lang].landing.errors.generic} (${msg})`);
         setPhase('landing');
       }
@@ -119,20 +157,27 @@ export function App() {
   );
 
   const onSource = useCallback(
-    async (get: () => Promise<ArchiveSource>) => {
+    async (get: () => Promise<ArchiveSource>, via: string) => {
       let src: ArchiveSource;
       try {
         src = await get();
       } catch (e) {
-        if ((e as Error).name !== 'AbortError') setError(`${COPY[lang].landing.errors.generic} (${(e as Error).message})`);
+        if ((e as Error).name !== 'AbortError') {
+          track('archive_failed', { source: via, reason: 'unreadable' });
+          captureError(e, 'pick');
+          setError(`${COPY[lang].landing.errors.generic} (${(e as Error).message})`);
+        }
         return;
       }
-      begin((c) => c.load(src, tz, setProgress));
+      begin((c) => c.load(src, tz, setProgress), SOURCE_LABEL[src.kind] ?? 'other');
     },
     [begin, tz, lang],
   );
 
-  const onDemo = useCallback(() => begin((c) => c.demo(tz, lang)), [begin, tz, lang]);
+  const onDemo = useCallback(() => {
+    demoNow.current = Date.now();
+    begin((c) => c.demo(tz, lang, demoNow.current), 'sample');
+  }, [begin, tz, lang]);
 
   const onDev = useCallback(async () => {
     const src = await fromDevServer();
@@ -140,7 +185,7 @@ export function App() {
       setError('Dev archive not available. Set ARCHIVE_DIR in .env.local and restart the dev server.');
       return;
     }
-    begin((c) => c.load(src, tz, setProgress));
+    begin((c) => c.load(src, tz, setProgress), 'dev');
   }, [begin, tz]);
 
   useEffect(() => {
@@ -178,6 +223,7 @@ export function App() {
 
   const changeTz = useCallback(
     (zone: string) => {
+      track('timezone_changed');
       setTz(zone);
       if (stats) recompute(stats.year, zone);
     },
@@ -210,7 +256,9 @@ export function App() {
       try {
         const blob = await renderCard(def, env());
         await shareOrDownload(blob, cardName(def, stats), t.tagline);
+        track('card_shared', { slide: def.id });
       } catch (e) {
+        captureError(e, 'share_card');
         setToast(`${t.landing.errors.generic} (${(e as Error).message})`);
       } finally {
         setBusy(null);
@@ -232,20 +280,29 @@ export function App() {
         try {
           const where = await saveAllCards(cards, env(), client.current?.source?.dirHandle, (d, n) => setBusy(`${t.common.savingCards} ${d}/${n}`));
           setToast(t.common.saved(where));
+          track('cards_saved', { count: cards.length, to: where.endsWith('.zip') ? 'zip' : 'folder' });
         } catch (e) {
+          captureError(e, 'save_cards');
           setToast(`${t.landing.errors.generic} (${(e as Error).message})`);
         } finally {
           setBusy(null);
         }
       },
-      explore: () => setPhase('explore'),
+      explore: () => {
+        track('dashboard_opened', { from: 'summary' });
+        setPhase('explore');
+      },
       replay: () => {
+        track('story_replayed');
         setStartAt(0);
         setStats((s) => (s ? { ...s } : s));
       },
-      pickYear: (y) => recompute(y, tz, 'story'),
+      pickYear: (y) => {
+        track('year_changed', { to: yearKind(y), from: 'summary' });
+        recompute(y, tz, 'story');
+      },
     }),
-    [busy, slides, stats, env, t, tz, recompute, shareSlide],
+    [busy, slides, stats, env, t, tz, recompute, shareSlide, yearKind],
   );
 
   const newArchive = () => {
@@ -270,16 +327,41 @@ export function App() {
               seed={seed}
               actions={actions}
               startAt={startAt}
-              onExit={() => setPhase('explore')}
+              keepPlace={keepPlaceFor.current === stats}
+              onExit={() => {
+                const s = shownSlide.current;
+                if (s) track('story_exited', { slide: s.id, index: s.index, total: s.total });
+                track('dashboard_opened', { from: 'story' });
+                setPhase('explore');
+              }}
+              onSlide={(id, index, total) => {
+                shownSlide.current = { id, index, total };
+                const run = storyRun.current;
+                if (run.stats !== stats) {
+                  run.stats = stats;
+                  run.reached = new Set();
+                }
+                const pct = ((index + 1) / total) * 100;
+                for (const m of [25, 50, 75, 100]) {
+                  if (pct < m || run.reached.has(m)) continue;
+                  run.reached.add(m);
+                  if (m === 100) track('story_completed', { year: yearKind(stats.year), total });
+                  else track('story_progress', { percent: m, year: yearKind(stats.year) });
+                }
+              }}
               onToggleLang={toggleLang}
               onShareSlide={shareSlide}
             />
           )}
           {phase === 'explore' && stats && client.current && (
             <Dashboard
+              key={info?.meta.isDemo ? lang : 'archive'}
               stats={stats}
               tz={tz}
-              onYear={(y) => recompute(y, tz)}
+              onYear={(y) => {
+                track('year_changed', { to: yearKind(y), from: 'dashboard' });
+                recompute(y, tz);
+              }}
               onTz={changeTz}
               onBack={() => {
                 setStartAt(0);

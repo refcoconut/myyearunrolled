@@ -2,7 +2,7 @@
 
 A Wrapped-style story built from your own X (Twitter) archive. Pick the archive folder (or the zip X sent you) and get an animated, interactive year in review: your people, your words, your hours, your best posts, a 16-type persona, quizzes, share cards, and a dashboard to dig deeper.
 
-Everything runs in your browser. The archive is never uploaded anywhere, and the app makes no network requests to other sites.
+Everything runs in your browser. The archive is never uploaded anywhere. The only other site the app may talk to is PostHog, for anonymous usage counts and error reports that never include anything from the archive (see [Telemetry](#telemetry)); people can turn that off on the first screen.
 
 Hebrew (RTL) and English, chosen from the browser language, with a toggle.
 
@@ -19,18 +19,48 @@ Hebrew (RTL) and English, chosen from the browser language, with a toggle.
 
 The story opens on the year the archive was generated. The end of the story, and the dashboard, let you switch to any earlier year or to "All time", and change the time zone.
 
-No archive at hand? **Try a sample archive** builds a synthetic one.
+No archive at hand? **Try a sample archive** builds a synthetic one, in the language of the interface. Switching language while it is open rebuilds it in the other language, with the same numbers.
 
 ## What it reads, and what it never reads
 
 The app only opens a whitelist of files: posts (`tweets.js`, `community-tweet.js`), likes, account creation date, profile (bio and avatar), followers / following, blocks / mutes, Grok chat messages you wrote, Community Notes and ratings, and handle changes.
 
-It never opens direct messages, email addresses, phone numbers, age info, IP logs or login history. A strict Content-Security-Policy in the production build blocks requests to any other origin.
+It never opens direct messages, email addresses, phone numbers, age info, IP logs or login history. A strict Content-Security-Policy in the production build blocks requests to any other origin, except the PostHog host when telemetry is set up.
 
 Some numbers come with caveats, which the app states:
 - Like and repost counts on your posts are as of the day the archive was made.
 - The archive has no date for when you liked something. The app uses the liked post's own date (decoded from its ID), so likes are shown as approximate (≈).
 - Followers, following, blocks and mutes have no dates, so they are shown as current totals.
+
+## Telemetry
+
+Optional, anonymous, and off unless a PostHog project key is set at build time. It is always off on the dev server.
+
+**What is sent**
+- Usage events, at most about a dozen per visit: `$pageview`, `archive_opened` (how it was opened: folder, zip, drop or sample, and how many seconds it took), `archive_failed` (how, and whether it had no posts or could not be read), `story_progress` (25, 50, 75%), `story_completed`, `story_exited` (at which slide id), `story_replayed`, `dashboard_opened`, `year_changed` (latest, earlier or all), `language_changed`, `timezone_changed` (not which zone), `card_shared` (which slide id), `cards_saved`.
+- Error reports (`$exception`) with the error type, a scrubbed message and stack frames on the site's own scripts, plus the last few log lines.
+- Logs: `log.warn` and `log.error` go to PostHog Logs (for example, "archive file skipped: likes"). `log.debug` and `log.info` stay in the browser and only appear as context in the next error report.
+- With every event: the UI language, the browser's language code (`he`, `en`), the app version, browser, OS and device type (as PostHog reads them from the user agent), the referring site's domain, and the page address (without its query on events; the app's addresses never hold personal data).
+
+**What is never sent**
+- Anything from the archive: posts, words, names, handles, file or folder names, counts, the persona.
+- The time zone, screen size, referrer path or click ids.
+- A lasting identifier. Nothing is written to cookies or storage. The SDK keeps a random id in memory for one page load, so two visits cannot be linked.
+- The IP address is not stored and not used for a location (see the PostHog settings below). Any request reveals an address to the server it reaches, so "not stored" is the honest promise.
+
+Error text is scrubbed before it leaves, because errors can quote their input (a JSON error quotes the text it failed on): quoted fragments, handles, long numbers and ids, emails, links, paths and text in non-Latin scripts are removed. See `src/telemetry/sanitize.ts` and its tests.
+
+**Who is counted**
+- A **Turn off** link on the first screen stops everything at once and is remembered (`unrolled.telemetry` in local storage, which holds only that choice).
+- A browser that sends Do Not Track or Global Privacy Control gets error reports only, no usage events.
+
+**Setting it up** (maintainers)
+1. Create a free PostHog Cloud project, in the EU region.
+2. In the project settings, turn on **Discard client IP data**. Leave session replay, autocapture, heatmaps and surveys off: the app turns them off too, but the setting makes it explicit.
+3. In the GitHub repository: **Settings → Secrets and variables → Actions → Variables**, add `POSTHOG_KEY` with the project API key (`phc_…`). It is a public, write-only key, which is why it is a variable and not a secret. For the US region, also add `POSTHOG_HOST` = `https://us.i.posthog.com`.
+4. Deploy again. Without the variable the build has no telemetry, and the Content-Security-Policy allows no other origin.
+
+The SDK (`posthog-js`, the slim build with only error tracking and logs) is loaded lazily in its own chunk after the page is up, and it never loads scripts from PostHog. PostHog's free tier covered 1M events and 100K error reports a month at the time of writing; at about a dozen events per visit that is tens of thousands of visits a month. If you add a payment card, set billing limits in PostHog.
 
 ## Development
 
@@ -83,9 +113,10 @@ It is a static site with no backend. Build with `npm run build` and serve `dist/
 | `src/story` | The story player and the slides |
 | `src/explore` | The dashboard (day and word explorers) |
 | `src/share` | 1080×1920 PNG share cards and "save all" |
+| `src/telemetry` | Anonymous usage events, error reports and the logger, with the scrubbing rules |
 | `src/i18n` | All copy in English and gender-neutral Hebrew |
 
-Stack: React 19, TypeScript, Vite, Tailwind CSS v4, Motion, zip.js, html-to-image, Rubik (self-hosted).
+Stack: React 19, TypeScript, Vite, Tailwind CSS v4, Motion, zip.js, html-to-image, Rubik (self-hosted), posthog-js (optional telemetry).
 
 ### Book comparisons ("that's like writing all of Harry Potter twice")
 
