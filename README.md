@@ -6,7 +6,7 @@ Everything runs in your browser. The archive is never uploaded anywhere. The onl
 
 Hebrew (RTL) and English, chosen from the browser language, with a toggle.
 
-> Not affiliated with X Corp.
+> Made by Refael Cohen. Unrolled is an independent project and has no connection to X or Twitter: X Corp. did not make, endorse or sponsor it. X and Twitter are trademarks of X Corp.
 
 ## Using it
 
@@ -116,7 +116,7 @@ It is a static site with no backend. Build with `npm run build` and serve `dist/
 | `src/telemetry` | Anonymous usage events, error reports and the logger, with the scrubbing rules |
 | `src/i18n` | All copy in English and gender-neutral Hebrew |
 
-Stack: React 19, TypeScript, Vite, Tailwind CSS v4, Motion, zip.js, html-to-image, Rubik (self-hosted), posthog-js (optional telemetry).
+Stack: React 19, TypeScript, Vite, Tailwind CSS v4, Motion, zip.js, html-to-image, Rubik (self-hosted), Lucide and Simple Icons, posthog-js (optional telemetry).
 
 ### Book comparisons ("that's like writing all of Harry Potter twice")
 

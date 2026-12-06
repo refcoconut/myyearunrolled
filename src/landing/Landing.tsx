@@ -5,6 +5,7 @@ import { PALETTES } from '../ui/theme';
 import { ShapeField } from '../ui/Shapes';
 import { Rise, Words } from '../ui/Motion';
 import { Icon } from '../ui/Icon';
+import { SiteFooter } from '../ui/SiteFooter';
 import { Check, FileArchive, FolderOpen, Sparkles, Wrench } from 'lucide-react';
 import { canPickDirectory, fromDrop, fromFileList, fromZip, pickDirectory, type ArchiveSource } from '../archive/sources';
 import { setTelemetryOptOut, telemetryMode } from '../telemetry';
@@ -193,9 +194,7 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
             ))}
           </ol>
         </div>
-        <p className="text-center text-sm opacity-60 md:col-span-2">
-          {t.appName} · {t.notAffiliated}
-        </p>
+        <SiteFooter className="mt-6 md:col-span-2" />
       </section>
 
       {dragging && (

@@ -32,6 +32,18 @@ export const en = {
   tagline: 'Your year on X, unrolled.',
   notAffiliated: 'Not affiliated with X Corp.',
 
+  credit: {
+    madeBy: 'Made by',
+    author: 'Refael Cohen',
+    links: 'Refael Cohen elsewhere',
+    x: 'Refael on X',
+    telegram: 'Telegram',
+    bluesky: 'Bluesky',
+    email: 'Email',
+    coffee: 'Buy me a coffee',
+    independent: 'Unrolled is an independent project and has no connection to X or Twitter: X Corp. did not make, endorse or sponsor it. X and Twitter are trademarks of X Corp.',
+  },
+
   crash: {
     title: 'Something broke on our side.',
     body: 'Reloading usually fixes it. Your archive was never uploaded, so nothing is lost.',

@@ -6,6 +6,7 @@ import { MonthBars, RadialClock, YearBars, YearCalendar } from '../ui/charts';
 import { postUrl } from '../ui/Post';
 import { OCT7_RANGE, inSkip } from '../stats/skip';
 import { Icon } from '../ui/Icon';
+import { SiteFooter } from '../ui/SiteFooter';
 import { Bookmark, ExternalLink, Heart, Play, Repeat2, TrendingUp, X } from 'lucide-react';
 
 interface Props {
@@ -370,9 +371,7 @@ export function Dashboard({ stats: s, tz, onYear, onTz, onBack, onToggleLang, on
           </Card>
         )}
       </main>
-      <p className="mt-10 text-center text-sm text-white/50">
-        {t.appName} · {t.notAffiliated}
-      </p>
+      <SiteFooter className="mt-12" />
     </div>
   );
 }
