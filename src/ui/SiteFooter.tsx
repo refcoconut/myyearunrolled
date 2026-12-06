@@ -1,5 +1,6 @@
 import { Mail } from 'lucide-react';
 import { siBluesky, siBuymeacoffee, siTelegram, siX, type SimpleIcon } from 'simple-icons';
+import { CREATOR } from '../creator';
 import { useI18n } from '../i18n';
 import { Icon } from './Icon';
 
@@ -18,10 +19,10 @@ export function SiteFooter({ className = '' }: { className?: string }) {
   const c = t.credit;
   // The creator's public profiles. Brand icons from Simple Icons (CC0), the mail icon from Lucide.
   const links = [
-    { label: c.x, href: 'https://x.com/refaelcohe', icon: <Brand icon={siX} /> },
-    { label: c.telegram, href: 'https://t.me/refaelcohen', icon: <Brand icon={siTelegram} /> },
-    { label: c.bluesky, href: 'https://bsky.app/profile/refco.bsky.social', icon: <Brand icon={siBluesky} /> },
-    { label: c.email, href: 'mailto:Support@Dialoger.app', icon: <Icon as={Mail} strokeWidth={2.25} /> },
+    { label: c.x, href: CREATOR.x, icon: <Brand icon={siX} /> },
+    { label: c.telegram, href: CREATOR.telegram, icon: <Brand icon={siTelegram} /> },
+    { label: c.bluesky, href: CREATOR.bluesky, icon: <Brand icon={siBluesky} /> },
+    { label: c.email, href: CREATOR.email, icon: <Icon as={Mail} strokeWidth={2.25} /> },
   ];
   return (
     <footer className={`flex flex-col items-center gap-4 text-center ${className}`}>
@@ -38,7 +39,7 @@ export function SiteFooter({ className = '' }: { className?: string }) {
             </li>
           ))}
           <li>
-            <a href="https://buymeacoffee.com/Refael" target="_blank" rel="noopener noreferrer" className={`${linkCls} h-10 px-4 text-sm font-bold`}>
+            <a href={CREATOR.coffee} target="_blank" rel="noopener noreferrer" className={`${linkCls} h-10 px-4 text-sm font-bold`}>
               <span className="text-[16px]">
                 <Brand icon={siBuymeacoffee} />
               </span>

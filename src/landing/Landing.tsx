@@ -79,9 +79,21 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
 
         <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-5 py-4">
           <span className="kicker text-sm">{t.appName}</span>
-          <button onClick={onToggleLang} className="rounded-full border-0 bg-white/10 px-4 py-2 text-sm font-bold text-inherit backdrop-blur" aria-label={t.common.languageName} title={t.common.languageName} lang={t.common.languageTag}>
+          {/* A real link to the other language's page, so search engines can follow it. */}
+          <a
+            href={t.common.languageTag === 'he' ? 'he/' : '../'}
+            hrefLang={t.common.languageTag}
+            onClick={(e) => {
+              e.preventDefault();
+              onToggleLang();
+            }}
+            className="rounded-full border-0 bg-white/10 px-4 py-2 text-sm font-bold text-inherit no-underline backdrop-blur"
+            aria-label={t.common.languageName}
+            title={t.common.languageName}
+            lang={t.common.languageTag}
+          >
             {t.common.language}
-          </button>
+          </a>
         </div>
 
         <div className="relative z-10 max-w-3xl">

@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { COPY, I18nContext, detectLang, makeFmt, saveLang, type I18n, type Lang } from './i18n';
+import { COPY, I18nContext, detectLang, makeFmt, pathForLang, saveLang, type I18n, type Lang } from './i18n';
 import { browserTimeZone } from './stats/time';
 import type { DatasetMeta, YearKey, YearStats } from './stats/types';
 import { OCT7_RANGE } from './stats/skip';
@@ -81,7 +81,11 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = COPY[lang].dir;
+    document.title = COPY[lang].seo.title;
     setContext({ ui_lang: lang });
+    // Keep the address on this language's page, so a reload or a shared link opens it in the same language.
+    const want = pathForLang(lang, location.pathname);
+    if (want !== location.pathname) history.replaceState(history.state, '', want + location.search + location.hash);
   }, [lang]);
 
   const yearKind = useCallback((y: YearKey) => (y === 'all' ? 'all' : y === info?.defaultYear ? 'latest' : 'earlier'), [info]);

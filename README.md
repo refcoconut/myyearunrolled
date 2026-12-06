@@ -103,6 +103,17 @@ It is a static site with no backend. Build with `npm run build` and serve `dist/
 - **Netlify**: build command `npm run build`, publish directory `dist`.
 - **Any other host or CDN**: upload the contents of `dist/`.
 
+### Search engines and link previews
+
+`npm run build` ends with a prerender step (`src/seo/prerender.tsx`) that writes:
+
+- `dist/index.html` (English) and `dist/he/index.html` (Hebrew), each with its own title, description, canonical URL, `hreflang` links to the other, Open Graph and X card tags, and `WebSite` / `WebApplication` structured data. The landing page is rendered into the HTML, for crawlers and previews that do not run JavaScript; CSS hides it and the app replaces it on start.
+- `robots.txt` and `sitemap.xml`.
+
+The site's address comes from `SITE_URL` (default `https://myyearunrolled.com`); set it in the build environment if you host it elsewhere. The share preview images are `public/og-en.png` and `public/og-he.png` (1200×630).
+
+The Hebrew page lives at `/he/`. Opening it shows Hebrew; switching language moves the address between `/` and `/he/`, so reloads and shared links keep the language.
+
 ## How it is built
 
 | Folder | What is in it |
@@ -114,6 +125,7 @@ It is a static site with no backend. Build with `npm run build` and serve `dist/
 | `src/explore` | The dashboard (day and word explorers) |
 | `src/share` | 1080×1920 PNG share cards and "save all" |
 | `src/telemetry` | Anonymous usage events, error reports and the logger, with the scrubbing rules |
+| `src/seo` | Build-time prerender of both language pages, their metadata, `robots.txt` and the sitemap |
 | `src/i18n` | All copy in English and gender-neutral Hebrew |
 
 Stack: React 19, TypeScript, Vite, Tailwind CSS v4, Motion, zip.js, html-to-image, Rubik (self-hosted), Lucide and Simple Icons, posthog-js (optional telemetry).

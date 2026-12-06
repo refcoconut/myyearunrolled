@@ -44,6 +44,12 @@ export const en = {
     independent: 'Unrolled is an independent project and has no connection to X or Twitter: X Corp. did not make, endorse or sponsor it. X and Twitter are trademarks of X Corp.',
   },
 
+  seo: {
+    title: 'Unrolled · Your X (Twitter) year in review',
+    description: 'Turn your X (Twitter) archive into an animated story of your year: your people, words, hours and best posts. Free and private: it all runs in your browser.',
+    imageAlt: 'Unrolled: your year on X, unrolled.',
+  },
+
   crash: {
     title: 'Something broke on our side.',
     body: 'Reloading usually fixes it. Your archive was never uploaded, so nothing is lost.',

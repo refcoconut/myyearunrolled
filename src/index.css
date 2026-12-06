@@ -35,6 +35,12 @@ body {
   overscroll-behavior: none;
 }
 
+/* The landing page rendered at build time, for crawlers and link previews (src/seo/prerender.tsx).
+   The app replaces it on start; until then it stays hidden so the entrance animation plays as before. */
+[data-prerender] {
+  display: none;
+}
+
 button {
   cursor: pointer;
   font: inherit;

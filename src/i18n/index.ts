@@ -8,7 +8,23 @@ export type { Copy };
 
 export const COPY: Record<Lang, Copy> = { en, he };
 
+// The Hebrew page lives at <root>/he/, so search engines can index each language at its own URL.
+const HE_PATH = /\/he\/?(index\.html)?$/;
+
+/** 'he' on the Hebrew page's URL; null elsewhere, where the saved choice or browser decides. */
+export function langFromPath(path: string): Lang | null {
+  return HE_PATH.test(path) ? 'he' : null;
+}
+
+/** The URL path of the page for `lang`, next to `path`: /x/ and /x/he/. */
+export function pathForLang(lang: Lang, path: string): string {
+  const root = path.replace(HE_PATH, '/').replace(/[^/]*$/, '');
+  return lang === 'he' ? `${root}he/` : root;
+}
+
 export function detectLang(): Lang {
+  const fromUrl = typeof location !== 'undefined' ? langFromPath(location.pathname) : null;
+  if (fromUrl) return fromUrl;
   try {
     const saved = localStorage.getItem('unrolled.lang');
     if (saved === 'en' || saved === 'he') return saved;
