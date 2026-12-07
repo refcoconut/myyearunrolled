@@ -6,6 +6,7 @@ import { ShapeField } from '../ui/Shapes';
 import { PALETTES } from '../ui/theme';
 import type { SlideDef } from '../story/types';
 import type { YearStats } from '../stats/types';
+import { SITE_HOST } from '../site';
 
 const W = 1080;
 const H = 1920;
@@ -43,8 +44,12 @@ function CardFrame({ def, env }: { def: SlideDef; env: CardEnv }) {
         })}
       </div>
       <div className="absolute inset-x-0 top-0 z-[3] flex items-center justify-between px-[6cqw] pt-[4.4cqw] text-[3cqw] font-black" style={{ color: pal.ink }}>
-        <span className="kicker">
-          {t.appName} · {f.year(env.stats.year)}
+        {/* The site's address, so anyone who sees a shared card can find it. */}
+        <span dir="ltr">
+          <span className="kicker" style={{ textTransform: 'none' }}>
+            {SITE_HOST}
+          </span>
+          <span className="opacity-80"> · {f.year(env.stats.year)}</span>
         </span>
         <span dir="ltr" className="opacity-80">
           @{env.who.handle}

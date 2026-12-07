@@ -10,7 +10,7 @@ Hebrew (RTL) and English, chosen from the browser language, with a toggle.
 
 ## Using it
 
-1. Download your archive from X: **Settings → Your account → Download an archive of your data**. X emails a link when it is ready (it can take a day or more).
+1. Download your archive from X: **Settings → Your account → Download an archive of your data**. X emails a link when it is ready (it can take a day or more). The site has a step-by-step guide at `/download-twitter-archive/` (Hebrew: `/he/download-twitter-archive/`).
 2. Unzip it, or keep the zip.
 3. Open the app and either:
    - **Pick the archive folder** (Chrome / Edge / Opera). With this option the app can also save all your share cards into an `Unrolled-<year>` folder inside the archive.
@@ -92,6 +92,8 @@ npm run stats -- ./twitter-… 2026 Asia/Jerusalem   # the same pipeline in Node
 npm run build      # static site in dist/
 ```
 
+The archive guide pages exist only in the build (see [Search engines and link previews](#search-engines-and-link-previews)); to see them, run `npm run build` and then `npm run preview`.
+
 Archive folders (`twitter-*/`), zips and `.env.local` are git-ignored. Keep it that way: an archive is private data.
 
 ## Deploying
@@ -107,10 +109,13 @@ It is a static site with no backend. Build with `npm run build` and serve `dist/
 
 `npm run build` ends with a prerender step (`src/seo/prerender.tsx`) that writes:
 
-- `dist/index.html` (English) and `dist/he/index.html` (Hebrew), each with its own title, description, canonical URL, `hreflang` links to the other, Open Graph and X card tags, and `WebSite` / `WebApplication` structured data. The landing page is rendered into the HTML, for crawlers and previews that do not run JavaScript; CSS hides it and the app replaces it on start.
-- `robots.txt` and `sitemap.xml`.
+- `dist/index.html` (English) and `dist/he/index.html` (Hebrew), each with its own title, description, canonical URL, `hreflang` links to the other, Open Graph and X card tags, and `WebSite` / `WebApplication` / `FAQPage` structured data. The landing page (including "what you'll discover" and the questions) is rendered into the HTML, for crawlers and previews that do not run JavaScript; CSS hides it and the app replaces it on start.
+- `dist/download-twitter-archive/` and `dist/he/download-twitter-archive/`: how to download the archive from X (`src/guide/Guide.tsx`), with `HowTo` structured data. These are plain pages with no JavaScript.
+- `robots.txt` and `sitemap.xml`, listing all four pages.
 
-The site's address comes from `SITE_URL` (default `https://myyearunrolled.com`); set it in the build environment if you host it elsewhere. The share preview images are `public/og-en.png` and `public/og-he.png` (1200×630).
+The site's address comes from `SITE_URL` (default `https://myyearunrolled.com`); set it in the build environment if you host it elsewhere. Share cards print the address too: that one is `SITE_URL` in `src/site.ts`. The share preview images are `public/og-en.png` and `public/og-he.png` (1200×630). The page title names the year people are looking back on: the current year from November, the previous year until then.
+
+To keep the first load small, the story, the dashboard and the share cards (`src/viewer.ts`) are a separate chunk, fetched when an archive starts loading.
 
 The Hebrew page lives at `/he/`. Opening it shows Hebrew; switching language moves the address between `/` and `/he/`, so reloads and shared links keep the language.
 
@@ -125,7 +130,9 @@ The Hebrew page lives at `/he/`. Opening it shows Hebrew; switching language mov
 | `src/explore` | The dashboard (day and word explorers) |
 | `src/share` | 1080×1920 PNG share cards and "save all" |
 | `src/telemetry` | Anonymous usage events, error reports and the logger, with the scrubbing rules |
-| `src/seo` | Build-time prerender of both language pages, their metadata, `robots.txt` and the sitemap |
+| `src/landing` | The first screen: archive picking, what you'll discover, privacy, questions |
+| `src/guide` | The "how to download your archive" page (static, built by the prerender step) |
+| `src/seo` | Build-time prerender of the home and guide pages in both languages, their metadata, `robots.txt` and the sitemap |
 | `src/i18n` | All copy in English and gender-neutral Hebrew |
 
 Stack: React 19, TypeScript, Vite, Tailwind CSS v4, Motion, zip.js, html-to-image, Rubik (self-hosted), Lucide and Simple Icons, posthog-js (optional telemetry).

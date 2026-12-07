@@ -45,9 +45,33 @@ export const en = {
   },
 
   seo: {
-    title: 'Unrolled · Your X (Twitter) year in review',
+    title: (year: number) => `Unrolled · Your X (Twitter) ${year} year in review`,
     description: 'Turn your X (Twitter) archive into an animated story of your year: your people, words, hours and best posts. Free and private: it all runs in your browser.',
     imageAlt: 'Unrolled: your year on X, unrolled.',
+  },
+
+  guide: {
+    title: 'How to download your X (Twitter) archive',
+    description: 'Step by step: request your X (Twitter) data archive, download the .zip, and turn it into a story of your year. On a computer or a phone.',
+    intro: 'X keeps a full copy of your account: every post, like and follower. You can download it as a .zip file in a few steps, and then open it in Unrolled to see your year.',
+    stepsTitle: 'Step by step',
+    steps: [
+      { title: 'Open the settings on X', body: 'On x.com, click More (⋯) in the side menu, then Settings and privacy. In the app, open the menu from your profile picture and choose Settings and privacy.' },
+      { title: 'Find the archive', body: 'Choose Your account, then Download an archive of your data.' },
+      { title: 'Confirm it’s you', body: 'Enter your password. X may also send a code to your email or phone.' },
+      { title: 'Request the archive', body: 'Click Request archive. X starts preparing it.' },
+      { title: 'Wait for the email', body: 'It usually takes a day or two, sometimes a few days. X emails you and sends a notification when it’s ready.' },
+      { title: 'Download the .zip', body: 'Go back to the same screen and click Download archive. You get a .zip file, often a big one, because it includes your photos and videos.' },
+      { title: 'Open it in Unrolled', body: 'Open the .zip as it is, or unzip it and choose the folder. It is read inside your browser and never uploaded.' },
+    ],
+    cta: 'Open my archive',
+    tipsTitle: 'Good to know',
+    tips: [
+      { q: 'No email yet?', a: 'Check your spam folder, and make sure the email address on your X account is confirmed. You can also go back to Download an archive of your data and see whether it’s ready.' },
+      { q: 'What’s inside the archive?', a: 'Your posts, likes, followers, settings, photos and videos, and also your direct messages. Unrolled reads what the story needs (posts, likes, followers and the like) and never opens your direct messages.' },
+      { q: 'The file is huge', a: 'That’s the photos and videos. You don’t need to delete anything: open the .zip as it is.' },
+    ],
+    home: 'Unrolled home',
   },
 
   crash: {
@@ -85,6 +109,27 @@ export const en = {
       'Confirm it’s you. X usually emails a download link within a day or two.',
       'Open the .zip here as-is, or unzip it and choose the folder.',
     ],
+    eyebrow: (year: number) => `X (Twitter) year in review · ${year}`,
+    discoverTitle: 'What’s in your year',
+    discover: [
+      { title: 'Your people', body: 'The people you talked with most: replies, mentions, reposts and quotes, combined.' },
+      { title: 'Your words', body: 'Your word of the year, a word for every month, and your hashtags.' },
+      { title: 'Your hours', body: 'When you post, your busiest day, and the whole year on one calendar.' },
+      { title: 'Your best posts', body: 'The posts that got the most likes, and how much love you handed out.' },
+      { title: 'Your X personality', body: 'One of 16 types, based on how you post.' },
+      { title: 'Quizzes and share cards', body: 'Guess before you see the answer, then save any slide as an image for your story.' },
+    ],
+    guideLink: 'The full step-by-step guide',
+    faqTitle: 'Questions',
+    faq: [
+      { q: 'Is my archive uploaded anywhere?', a: 'No. Unrolled reads your archive inside this browser tab. Nothing from it is uploaded, and it never opens your direct messages.' },
+      { q: 'How do I get my X archive?', a: 'On X: Settings → Your account → Download an archive of your data. X prepares it and emails you a link, usually within a day or two, sometimes a few days.', guide: true },
+      { q: 'Is it free? Do I need to sign up?', a: 'It’s free, with no sign-up. You don’t sign in to X here either: you just open the archive file X sent you.' },
+      { q: 'Does it work on a phone?', a: 'Yes, in any modern browser. On a phone, choose the .zip file X sent you. Very large archives open faster on a computer.' },
+      { q: 'Which years can I see?', a: 'Every year in your archive. You start with the latest one, and you can switch to another year or see all of it.' },
+      { q: 'What do I get at the end?', a: 'An animated story of your year, cards you can save and share, and a dashboard to explore your days and your words.' },
+      { q: 'Is Unrolled related to X or Twitter?', a: 'No. It’s an independent project: X Corp. did not make, endorse or sponsor it.' },
+    ] as { q: string; a: string; guide?: boolean }[],
     errors: {
       NO_TWEETS: 'Couldn’t find any posts in there. Choose the unzipped archive folder (the one with “Your archive.html”) or the original .zip.',
       generic: 'Something went wrong while reading the archive.',

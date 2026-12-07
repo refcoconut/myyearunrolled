@@ -6,9 +6,12 @@ import { ShapeField } from '../ui/Shapes';
 import { Rise, Words } from '../ui/Motion';
 import { Icon } from '../ui/Icon';
 import { SiteFooter } from '../ui/SiteFooter';
-import { Check, FileArchive, FolderOpen, Sparkles, Wrench } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Clock, FileArchive, Fingerprint, FolderOpen, Heart, Images, MessageSquareQuote, Sparkles, Users, Wrench } from 'lucide-react';
 import { canPickDirectory, fromDrop, fromFileList, fromZip, pickDirectory, type ArchiveSource } from '../archive/sources';
 import { setTelemetryOptOut, telemetryMode } from '../telemetry';
+import { GUIDE_PATH, seasonYear } from '../site';
+
+const DISCOVER_ICONS = [Users, MessageSquareQuote, Clock, Heart, Fingerprint, Images];
 
 interface Props {
   /** `via` is how the archive was chosen, for telemetry when it cannot be opened. */
@@ -98,6 +101,10 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
 
         <div className="relative z-10 max-w-3xl">
           <h1 className="display text-[clamp(52px,11vw,132px)]">
+            {/* The words people search for, above the headline. */}
+            <Rise as="span" className="kicker mb-5 block text-[clamp(13px,1.7vw,16px)] leading-snug tracking-[0.08em]" style={{ color: pal.accent2 }}>
+              {t.landing.eyebrow(seasonYear())}
+            </Rise>
             <Words text={t.landing.title1} />
             <br />
             <span style={{ color: pal.accent }}>
@@ -162,7 +169,22 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
         />
       </section>
 
-      <section className="relative z-10 mx-auto grid max-w-5xl gap-6 px-6 pb-20 md:grid-cols-2">
+      <section className="relative z-10 mx-auto max-w-5xl px-6 pb-16">
+        <h2 className="display mb-7 text-[clamp(36px,5vw,52px)]">{t.landing.discoverTitle}</h2>
+        <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
+          {t.landing.discover.map((d, i) => (
+            <li key={d.title} className="rounded-[24px] p-6" style={{ background: 'rgba(255,255,255,0.08)' }}>
+              <span className="grid h-11 w-11 place-items-center rounded-full text-[20px]" style={{ background: i % 2 ? pal.accent2 : pal.accent, color: pal.bg }}>
+                <Icon as={DISCOVER_ICONS[i] ?? Sparkles} />
+              </span>
+              <h3 className="mt-4 text-xl font-black">{d.title}</h3>
+              <p className="mt-1.5 text-[16px] font-medium leading-snug opacity-85">{d.body}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="relative z-10 mx-auto grid max-w-5xl gap-6 px-6 pb-16 md:grid-cols-2">
         <div className="rounded-[28px] p-7" style={{ background: pal.accent, color: pal.bg }}>
           <h2 className="display text-4xl">{t.landing.privacyTitle}</h2>
           <ul className="mt-5 space-y-3 text-[17px] font-semibold leading-snug">
@@ -205,9 +227,38 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
               </li>
             ))}
           </ol>
+          <a href={GUIDE_PATH} className="mt-6 inline-flex items-center gap-2 text-[17px] font-black text-inherit underline underline-offset-4">
+            {t.landing.guideLink} <Icon as={t.dir === 'rtl' ? ArrowLeft : ArrowRight} />
+          </a>
         </div>
-        <SiteFooter className="mt-6 md:col-span-2" />
       </section>
+
+      <section className="relative z-10 mx-auto max-w-3xl px-6 pb-16">
+        <h2 className="display mb-7 text-[clamp(36px,5vw,52px)]">{t.landing.faqTitle}</h2>
+        <div className="space-y-3">
+          {t.landing.faq.map((f) => (
+            <details key={f.q} className="group rounded-[20px] px-6 py-4" style={{ background: 'rgba(255,255,255,0.08)' }}>
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-black [&::-webkit-details-marker]:hidden">
+                {f.q}
+                <Icon as={ChevronDown} className="opacity-70 transition-transform group-open:rotate-180" />
+              </summary>
+              <p className="mb-1 mt-3 text-[16px] font-medium leading-relaxed opacity-90">
+                {f.a}
+                {f.guide && (
+                  <>
+                    {' '}
+                    <a href={GUIDE_PATH} className="font-black text-inherit underline underline-offset-4">
+                      {t.landing.guideLink}
+                    </a>
+                  </>
+                )}
+              </p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <SiteFooter className="relative z-10 px-6 pb-20" />
 
       {dragging && (
         <div className="pointer-events-none fixed inset-4 z-50 grid place-items-center rounded-[36px] border-4 border-dashed" style={{ borderColor: pal.accent, background: `${pal.bg}dd` }}>

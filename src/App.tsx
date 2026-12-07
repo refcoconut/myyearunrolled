@@ -9,19 +9,27 @@ import { ArchiveClient, type LoadProgress, type ReadyInfo } from './worker/clien
 import { fromDevServer, type ArchiveSource } from './archive/sources';
 import { Landing } from './landing/Landing';
 import { Loading } from './landing/Loading';
-import { StoryPlayer } from './story/StoryPlayer';
-import { slidesFor } from './story/registry';
 import type { SlideDef, SummaryActions } from './story/types';
-import { Dashboard } from './explore/Dashboard';
 import { MediaContext, WhoContext, type Who } from './ui/Post';
-import { cardName, renderCard, saveAllCards, shareOrDownload, type CardEnv } from './share/renderCard';
+import type { CardEnv } from './share/renderCard';
 import { captureError, log, setContext, track } from './telemetry';
+import { seasonYear } from './site';
 
 type Phase = 'landing' | 'loading' | 'gate' | 'story' | 'explore';
 // How the archive was opened, as a telemetry label. Never the folder or file name.
 const SOURCE_LABEL: Record<ArchiveSource['kind'], string> = { directory: 'folder', files: 'folder_upload', zip: 'zip', entries: 'drop', http: 'dev' };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const params = new URLSearchParams(location.search);
+
+// The story, dashboard and share cards load on first use (see viewer.ts). A failed load is
+// forgotten, so the next archive tries again.
+type Viewer = typeof import('./viewer');
+let viewerLoad: Promise<Viewer> | null = null;
+const loadViewer = () =>
+  (viewerLoad ??= import('./viewer').catch((e) => {
+    viewerLoad = null;
+    throw e;
+  }));
 
 type SkipPref = 'skip' | 'show' | null;
 const SKIP_KEY = 'unrolled.oct7';
@@ -58,6 +66,7 @@ export function App() {
   const [startAt, setStartAt] = useState(0);
   const [skipPref, setSkipPref] = useState<SkipPref>(loadSkipPref);
   const [afterGate, setAfterGate] = useState<Phase>('story');
+  const [viewer, setViewer] = useState<Viewer | null>(null);
   const client = useRef<ArchiveClient | null>(null);
   const demoNow = useRef(0);
   const pendingLang = useRef<Lang | null>(null);
@@ -81,7 +90,7 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = COPY[lang].dir;
-    document.title = COPY[lang].seo.title;
+    document.title = COPY[lang].seo.title(seasonYear());
     setContext({ ui_lang: lang });
     // Keep the address on this language's page, so a reload or a shared link opens it in the same language.
     const want = pathForLang(lang, location.pathname);
@@ -132,6 +141,8 @@ export function App() {
       const c = new ArchiveClient();
       client.current = c;
       const started = performance.now();
+      const viewerReady = loadViewer();
+      viewerReady.catch(() => {}); // reported below, once the archive has loaded
       try {
         const inf = await load(c);
         const requested = params.get('year');
@@ -139,10 +150,12 @@ export function App() {
         const st = await c.compute(year, tz, skipRef.current === 'skip' ? OCT7_RANGE : null);
         const wait = 1500 - (performance.now() - started);
         if (wait > 0) await sleep(wait);
+        const v = await viewerReady;
+        setViewer(v);
         setInfo(inf);
         setStats(st);
         const jump = params.get('slide');
-        setStartAt(jump ? Math.max(0, slidesFor(st).findIndex((d) => d.id === jump)) : 0);
+        setStartAt(jump ? Math.max(0, v.slidesFor(st).findIndex((d) => d.id === jump)) : 0);
         enter(st, inf.meta, tz, 'story');
         track('archive_opened', { source, seconds: Math.round((performance.now() - started) / 100) / 10 });
         log.info('archive load finished', { source });
@@ -215,14 +228,14 @@ export function App() {
       saveSkipPref(v);
       skipRef.current = v;
       setSkipPref(v);
-      if (!client.current || !stats) return;
+      if (!client.current || !stats || !viewer) return;
       const st = await client.current.compute(stats.year, tz, skip ? OCT7_RANGE : null);
       setStats(st);
       const jump = params.get('slide');
-      if (then === 'story' || (!then && afterGate === 'story')) setStartAt(jump ? Math.max(0, slidesFor(st).findIndex((d) => d.id === jump)) : 0);
+      if (then === 'story' || (!then && afterGate === 'story')) setStartAt(jump ? Math.max(0, viewer.slidesFor(st).findIndex((d) => d.id === jump)) : 0);
       setPhase(then ?? afterGate);
     },
-    [stats, tz, afterGate],
+    [stats, tz, afterGate, viewer],
   );
 
   const changeTz = useCallback(
@@ -239,7 +252,7 @@ export function App() {
     () => ({ handle: info?.meta.handle ?? 'you', displayName: info?.meta.displayName ?? '', avatarPath: info?.meta.avatarPath }),
     [info],
   );
-  const slides = useMemo(() => (stats ? slidesFor(stats) : []), [stats]);
+  const slides = useMemo(() => (stats && viewer ? viewer.slidesFor(stats) : []), [stats, viewer]);
   const seed = stats ? `${stats.meta.handle}:${stats.year}` : '';
   const env = useCallback((): CardEnv => ({ i18n, media, who, stats: stats!, seed }), [i18n, media, who, stats, seed]);
   if (import.meta.env.DEV)
@@ -249,17 +262,17 @@ export function App() {
       slides: slides.map((s) => s.id),
       card: async (id: string) => {
         const def = slides.find((s) => s.id === id);
-        return def && stats ? URL.createObjectURL(await renderCard(def, env())) : null;
+        return def && stats && viewer ? URL.createObjectURL(await viewer.renderCard(def, env())) : null;
       },
     };
 
   const shareSlide = useCallback(
     async (def: SlideDef) => {
-      if (!stats || busy) return;
+      if (!stats || !viewer || busy) return;
       setBusy('…');
       try {
-        const blob = await renderCard(def, env());
-        await shareOrDownload(blob, cardName(def, stats), t.tagline);
+        const blob = await viewer.renderCard(def, env());
+        await viewer.shareOrDownload(blob, viewer.cardName(def, stats), t.tagline);
         track('card_shared', { slide: def.id }, { beacon: true });
       } catch (e) {
         captureError(e, 'share_card');
@@ -268,7 +281,7 @@ export function App() {
         setBusy(null);
       }
     },
-    [stats, busy, env, t],
+    [stats, viewer, busy, env, t],
   );
 
   const actions: SummaryActions = useMemo(
@@ -279,10 +292,10 @@ export function App() {
         if (d) shareSlide(d);
       },
       saveAll: async () => {
-        if (!stats || busy) return;
-        const cards = slides.filter((s) => s.card).map((def, i) => ({ def, name: cardName(def, stats, i) }));
+        if (!stats || !viewer || busy) return;
+        const cards = slides.filter((s) => s.card).map((def, i) => ({ def, name: viewer.cardName(def, stats, i) }));
         try {
-          const where = await saveAllCards(cards, env(), client.current?.source?.dirHandle, (d, n) => setBusy(`${t.common.savingCards} ${d}/${n}`));
+          const where = await viewer.saveAllCards(cards, env(), client.current?.source?.dirHandle, (d, n) => setBusy(`${t.common.savingCards} ${d}/${n}`));
           setToast(t.common.saved(where));
           track('cards_saved', { count: cards.length, to: where.endsWith('.zip') ? 'zip' : 'folder' }, { beacon: true });
         } catch (e) {
@@ -306,7 +319,7 @@ export function App() {
         recompute(y, tz, 'story');
       },
     }),
-    [busy, slides, stats, env, t, tz, recompute, shareSlide, yearKind],
+    [busy, slides, stats, viewer, env, t, tz, recompute, shareSlide, yearKind],
   );
 
   const newArchive = () => {
@@ -324,8 +337,8 @@ export function App() {
           {phase === 'landing' && <Landing onSource={onSource} onDemo={onDemo} onDev={import.meta.env.DEV ? onDev : undefined} onToggleLang={toggleLang} error={error} />}
           {phase === 'loading' && <Loading progress={progress} />}
           {phase === 'gate' && <SkipGate onChoose={(skip) => chooseSkip(skip)} />}
-          {phase === 'story' && stats && (
-            <StoryPlayer
+          {phase === 'story' && stats && viewer && (
+            <viewer.StoryPlayer
               stats={stats}
               slides={slides}
               seed={seed}
@@ -357,8 +370,8 @@ export function App() {
               onShareSlide={shareSlide}
             />
           )}
-          {phase === 'explore' && stats && client.current && (
-            <Dashboard
+          {phase === 'explore' && stats && viewer && client.current && (
+            <viewer.Dashboard
               key={info?.meta.isDemo ? lang : 'archive'}
               stats={stats}
               tz={tz}
