@@ -10,3 +10,6 @@ export function seasonYear(now = new Date()): number {
 
 /** The archive guide page, relative to either language's home page (/ and /he/). */
 export const GUIDE_PATH = 'download-twitter-archive/';
+
+/** The home page in a language: English at the root, Hebrew under /he/. */
+export const homeUrl = (lang: 'en' | 'he') => `${SITE_URL}/${lang === 'he' ? 'he/' : ''}`;

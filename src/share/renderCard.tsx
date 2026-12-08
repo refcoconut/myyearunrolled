@@ -7,6 +7,7 @@ import { PALETTES } from '../ui/theme';
 import type { SlideDef } from '../story/types';
 import type { YearStats } from '../stats/types';
 import { SITE_HOST } from '../site';
+import { download } from './files';
 
 const W = 1080;
 const H = 1920;
@@ -106,31 +107,6 @@ export async function renderCard(def: SlideDef, env: CardEnv): Promise<Blob> {
 export function cardName(def: SlideDef, stats: YearStats, i?: number): string {
   const n = i != null ? `${String(i + 1).padStart(2, '0')}-` : '';
   return `unrolled-${stats.year}-${n}${def.id}.png`;
-}
-
-export async function shareOrDownload(blob: Blob, filename: string, title: string) {
-  const file = new File([blob], filename, { type: 'image/png' });
-  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-  if (nav.canShare?.({ files: [file] }) && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
-    try {
-      await nav.share({ files: [file], title });
-      return;
-    } catch (e) {
-      if ((e as Error).name === 'AbortError') return;
-    }
-  }
-  download(blob, filename);
-}
-
-export function download(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
 export async function saveAllCards(

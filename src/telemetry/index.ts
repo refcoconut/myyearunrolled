@@ -8,6 +8,9 @@
 // - The person can turn it off on the landing page. A browser that sends
 //   Do Not Track or Global Privacy Control gets error reports only, no usage events.
 // - The PostHog SDK is loaded lazily, after the page is up, in its own chunk.
+// - The app never waits for analytics and never sees its answers: calls return at once, the SDK
+//   sends in the background, and anything that goes wrong in it (PostHog busy, down, blocked,
+//   or a bug in the SDK) is dropped here. At worst some counts are missing; the app carries on.
 
 import { sanitizeError, scrubText } from './sanitize';
 
@@ -32,7 +35,7 @@ export interface Sink {
 }
 
 // import.meta.env exists under Vite and Vitest; the Node stats script (npm run stats) has none.
-const ENV: Partial<ImportMetaEnv> = (import.meta as { env?: ImportMetaEnv }).env ?? {};
+const ENV: Partial<ImportMetaEnv> = import.meta.env ?? {};
 const KEY = ENV.VITE_POSTHOG_KEY;
 export const TELEMETRY_HOST = ENV.VITE_POSTHOG_HOST || 'https://eu.i.posthog.com';
 const PREF_KEY = 'unrolled.telemetry';
@@ -82,15 +85,29 @@ let started = false;
 const queue: Array<(s: Sink) => void> = [];
 const context: TelemetryProps = {};
 
+/** Runs an analytics call, and drops any error it throws: analytics must never break the app. */
+function safely(fn: () => void) {
+  try {
+    fn();
+  } catch {
+    // Nothing to do: the event is lost, the app is not.
+  }
+}
+
 function send(fn: (s: Sink) => void) {
-  if (sink) fn(sink);
-  else if (queue.length < 60) queue.push(fn);
+  if (sink) {
+    const s = sink;
+    safely(() => fn(s));
+  } else if (queue.length < 60) queue.push(fn);
 }
 
 /** Properties added to every event from now on, such as the UI language. */
 export function setContext(props: TelemetryProps) {
   Object.assign(context, props);
-  if (sink) sink.setContext(props);
+  if (sink) {
+    const s = sink;
+    safely(() => s.setContext(props));
+  }
 }
 
 /** A usage event. Names are snake_case; props must never hold archive content. */
@@ -110,13 +127,15 @@ let logsSent = 0;
 export function captureError(err: unknown, where?: string) {
   if (ENV.DEV) console.error(`[unrolled${where ? `:${where}` : ''}]`, err);
   if (!canErrors()) return;
-  const clean = sanitizeError(err);
-  const signature = `${clean.name}|${clean.message}|${clean.stack?.split('\n')[1] ?? ''}`;
-  if (seenErrors.has(signature) || errorsSent >= 15) return;
-  seenErrors.add(signature);
-  errorsSent++;
-  const props: TelemetryProps = { where: where ?? 'unknown', breadcrumbs: crumbs.join('\n') || undefined };
-  send((s) => s.exception(clean, props));
+  safely(() => {
+    const clean = sanitizeError(err);
+    const signature = `${clean.name}|${clean.message}|${clean.stack?.split('\n')[1] ?? ''}`;
+    if (seenErrors.has(signature) || errorsSent >= 15) return;
+    seenErrors.add(signature);
+    errorsSent++;
+    const props: TelemetryProps = { where: where ?? 'unknown', breadcrumbs: crumbs.join('\n') || undefined };
+    send((s) => s.exception(clean, props));
+  });
 }
 
 function safeAttrs(attrs?: TelemetryProps): TelemetryProps {
@@ -157,8 +176,9 @@ export function startTelemetry() {
   const load = () =>
     import('./posthog')
       .then((m) => {
-        sink = m.createSink({ key: KEY!, host: TELEMETRY_HOST, usage: canUsage(), context: { ...context } });
-        for (const fn of queue.splice(0)) fn(sink);
+        const s = m.createSink({ key: KEY!, host: TELEMETRY_HOST, usage: canUsage(), context: { ...context } });
+        sink = s;
+        for (const fn of queue.splice(0)) safely(() => fn(s));
       })
       .catch(() => {
         queue.length = 0;

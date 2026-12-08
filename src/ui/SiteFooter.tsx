@@ -1,16 +1,9 @@
 import { Mail } from 'lucide-react';
-import { siBluesky, siBuymeacoffee, siTelegram, siX, type SimpleIcon } from 'simple-icons';
+import { siBluesky, siBuymeacoffee, siTelegram, siX } from 'simple-icons';
 import { CREATOR } from '../creator';
 import { useI18n } from '../i18n';
+import { Brand } from './Brand';
 import { Icon } from './Icon';
-
-function Brand({ icon }: { icon: SimpleIcon }) {
-  return (
-    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden className="inline-block shrink-0">
-      <path d={icon.path} />
-    </svg>
-  );
-}
 
 const linkCls = 'inline-flex items-center justify-center gap-2 rounded-full bg-white/10 text-inherit no-underline transition-transform hover:scale-105 focus-visible:scale-105';
 

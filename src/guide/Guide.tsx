@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { GUIDE_PATH } from '../site';
 import { Icon } from '../ui/Icon';
+import { SiteShare } from '../share/ShareSheet';
 import { SiteFooter } from '../ui/SiteFooter';
 import { PALETTES } from '../ui/theme';
 
@@ -87,6 +88,8 @@ export function Guide() {
             </section>
           ))}
         </div>
+
+        <SiteShare from="guide" interactive={false} pal={pal} className="mt-16" />
       </main>
 
       <SiteFooter className="px-6 pb-16" />

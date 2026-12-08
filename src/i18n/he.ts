@@ -158,7 +158,6 @@ export const he: Copy = {
     soFar: (date) => `עד ${date}`,
     tapToContinue: 'הקשה להמשך',
     share: 'שיתוף',
-    saveImage: 'שמירת תמונה',
     scrollMore: 'גוללים לעוד',
     saveAll: 'שמירת כל הכרטיסים',
     savingCards: 'שומרים כרטיסים…',
@@ -176,6 +175,38 @@ export const he: Copy = {
     newArchive: 'לפתוח ארכיון אחר',
     demoBadge: 'נתוני דוגמה',
     kinds: { original: 'מקוריים', reply: 'תגובות', thread: 'בשרשורים', quote: 'ציטוטים', repost: 'ריטוויטים' } as Record<PostKind, string>,
+  },
+
+  share: {
+    site: {
+      button: 'לשתף את Unrolled',
+      title: 'לשתף את Unrolled',
+      lead: 'יש לכם חברים שיאהבו את זה? שתפו אותם.',
+      text: 'תראו את Unrolled: כל השנה שלכם ב-X (טוויטר) כסטורי בסגנון Wrapped. בחינם, והארכיון לא יוצא מהדפדפן.',
+      subject: 'סיכום השנה שלכם ב-X',
+    },
+    card: {
+      title: 'לשתף את הכרטיס',
+      text: (year: number | 'all') => (year === 'all' ? 'כל השנים שלי ב-X, כסטורי. רוצים לראות את שלכם?' : `סיכום שנת ${year} שלי ב-X, כסטורי. רוצים לראות את שלכם?`),
+      subject: (year: number | 'all') => (year === 'all' ? 'כל השנים שלי ב-X' : `סיכום שנת ${year} שלי ב-X`),
+      preparing: 'מכינים את התמונה…',
+      failed: 'לא הצלחנו להכין את התמונה. נסו שוב.',
+      imageAlt: 'הכרטיס ששולחים',
+      shareImage: 'שיתוף התמונה',
+      download: 'הורדה',
+      copyImage: 'העתקת התמונה',
+      imageCopied: 'התמונה הועתקה',
+      hintPhone: 'כדי לפרסם את הכרטיס עצמו, בחרו "שיתוף התמונה". הכפתורים למטה מפרסמים טקסט וקישור.',
+      hintComputer: 'בחירה ברשת גם מעתיקה את התמונה: הדביקו אותה בפוסט (Ctrl+V, או Cmd+V במק).',
+      hintNoCopy: 'רשתות מקבלות מאתר רק טקסט וקישור: הורידו את התמונה וצרפו אותה לפוסט.',
+    },
+    more: 'אפליקציות נוספות',
+    copyLink: 'העתקת הקישור',
+    linkCopied: 'הקישור הועתק',
+    postTo: 'לפרסם ברשת',
+    // Hebrew names attach to the prefix (בוואטסאפ), Latin ones take a hyphen (ב-X).
+    on: (network: string) => (/^[A-Za-z]/.test(network) ? `שיתוף ב-${network}` : `שיתוף ב${network}`),
+    networks: { x: 'X', whatsapp: 'וואטסאפ', telegram: 'טלגרם', facebook: 'פייסבוק', threads: 'Threads', bluesky: 'בלוסקיי', reddit: 'Reddit', email: 'אימייל' },
   },
 
   intro: {

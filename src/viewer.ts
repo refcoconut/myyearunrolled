@@ -4,4 +4,4 @@
 export { StoryPlayer } from './story/StoryPlayer';
 export { slidesFor } from './story/registry';
 export { Dashboard } from './explore/Dashboard';
-export { cardName, renderCard, saveAllCards, shareOrDownload } from './share/renderCard';
+export { cardName, renderCard, saveAllCards } from './share/renderCard';

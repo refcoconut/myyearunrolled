@@ -6,7 +6,7 @@ import { PALETTES } from '../ui/theme';
 import { ShapeField } from '../ui/Shapes';
 import { useNoAnim } from '../ui/Motion';
 import { Icon } from '../ui/Icon';
-import { ChevronLeft, ChevronRight, Download, Pause, Play, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, Share2, X } from 'lucide-react';
 import { OverlayContext, ReadingContext } from './slides/kit';
 import type { SlideCtx, SlideDef, SummaryActions } from './types';
 
@@ -20,6 +20,8 @@ interface Props {
   onExit: () => void;
   onToggleLang: () => void;
   onShareSlide: (def: SlideDef) => void;
+  /** Something is open over the story (the share sheet): pause, and leave the keys to it. */
+  hold?: boolean;
   startAt?: number;
   /** New stats for the same story (the sample archive switched language): stay on the current slide. */
   keepPlace?: boolean;
@@ -27,7 +29,7 @@ interface Props {
   onSlide?: (id: string, index: number, total: number) => void;
 }
 
-export function StoryPlayer({ stats, slides, seed, actions, onExit, onToggleLang, onShareSlide, startAt = 0, keepPlace = false, onSlide }: Props) {
+export function StoryPlayer({ stats, slides, seed, actions, onExit, onToggleLang, onShareSlide, hold = false, startAt = 0, keepPlace = false, onSlide }: Props) {
   const { t, f, lang } = useI18n();
   const noAnim = useNoAnim();
   const [index, setIndex] = useState(Math.min(startAt, slides.length - 1));
@@ -106,7 +108,7 @@ export function StoryPlayer({ stats, slides, seed, actions, onExit, onToggleLang
       last = now;
       const d = slides[index];
       const waiting = d.interactive && !answered[d.id];
-      const running = !paused && !reading && !overlay && !holding && !waiting && document.visibilityState === 'visible';
+      const running = !paused && !reading && !overlay && !hold && !holding && !waiting && document.visibilityState === 'visible';
       if (running && Number.isFinite(d.duration)) elapsed.current += dt;
       const ratio = Number.isFinite(d.duration) ? Math.min(1, elapsed.current / d.duration) : 1;
       if (fillRef.current) fillRef.current.style.transform = `scaleX(${waiting ? 0 : ratio})`;
@@ -119,12 +121,12 @@ export function StoryPlayer({ stats, slides, seed, actions, onExit, onToggleLang
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [index, slides, paused, reading, overlay, holding, answered, next]);
+  }, [index, slides, paused, reading, overlay, hold, holding, answered, next]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-      if (overlay) return;
+      if (overlay || hold) return;
       const fwd = rtl ? 'ArrowLeft' : 'ArrowRight';
       const back = rtl ? 'ArrowRight' : 'ArrowLeft';
       if (e.key === fwd) next();
@@ -136,7 +138,7 @@ export function StoryPlayer({ stats, slides, seed, actions, onExit, onToggleLang
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [next, prev, onExit, rtl, overlay]);
+  }, [next, prev, onExit, rtl, overlay, hold]);
 
   const isUi = (el: EventTarget | null) => el instanceof Element && !!el.closest('button, a, input, select, [data-interactive]');
 
@@ -275,10 +277,10 @@ export function StoryPlayer({ stats, slides, seed, actions, onExit, onToggleLang
               {stats.meta.isDemo && <span className="truncate">· {t.common.demoBadge}</span>}
             </span>
             {def.card && (
-              <button className={`${btn} gap-1.5`} style={{ background: `${pal.ink}22`, color: pal.ink }} onClick={() => onShareSlide(def)} title={t.common.saveImage} aria-label={t.common.saveImage}>
+              <button className={`${btn} gap-1.5`} style={{ background: `${pal.ink}22`, color: pal.ink }} onClick={() => onShareSlide(def)} title={t.common.share} aria-label={t.common.share}>
                 <span className="flex items-center gap-1.5 whitespace-nowrap">
-                  <Icon as={Download} className="text-[15px]" />
-                  <span className="@max-[22rem]:hidden">{t.common.saveImage}</span>
+                  <Icon as={Share2} className="text-[15px]" />
+                  <span className="@max-[22rem]:hidden">{t.common.share}</span>
                 </span>
               </button>
             )}

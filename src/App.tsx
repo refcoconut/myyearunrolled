@@ -13,6 +13,8 @@ import type { SlideDef, SummaryActions } from './story/types';
 import { MediaContext, WhoContext, type Who } from './ui/Post';
 import type { CardEnv } from './share/renderCard';
 import { captureError, log, setContext, track } from './telemetry';
+import { ShareSheet } from './share/ShareSheet';
+import { PALETTES } from './ui/theme';
 import { seasonYear } from './site';
 
 type Phase = 'landing' | 'loading' | 'gate' | 'story' | 'explore';
@@ -67,6 +69,7 @@ export function App() {
   const [skipPref, setSkipPref] = useState<SkipPref>(loadSkipPref);
   const [afterGate, setAfterGate] = useState<Phase>('story');
   const [viewer, setViewer] = useState<Viewer | null>(null);
+  const [sharing, setSharing] = useState<SlideDef | null>(null);
   const client = useRef<ArchiveClient | null>(null);
   const demoNow = useRef(0);
   const pendingLang = useRef<Lang | null>(null);
@@ -266,23 +269,8 @@ export function App() {
       },
     };
 
-  const shareSlide = useCallback(
-    async (def: SlideDef) => {
-      if (!stats || !viewer || busy) return;
-      setBusy('…');
-      try {
-        const blob = await viewer.renderCard(def, env());
-        await viewer.shareOrDownload(blob, viewer.cardName(def, stats), t.tagline);
-        track('card_shared', { slide: def.id }, { beacon: true });
-      } catch (e) {
-        captureError(e, 'share_card');
-        setToast(`${t.landing.errors.generic} (${(e as Error).message})`);
-      } finally {
-        setBusy(null);
-      }
-    },
-    [stats, viewer, busy, env, t],
-  );
+  // Opens the share sheet for a card; the story pauses while it is open.
+  const shareSlide = useCallback((def: SlideDef) => setSharing(def), []);
 
   const actions: SummaryActions = useMemo(
     () => ({
@@ -368,6 +356,7 @@ export function App() {
               }}
               onToggleLang={toggleLang}
               onShareSlide={shareSlide}
+              hold={!!sharing}
             />
           )}
           {phase === 'explore' && stats && viewer && client.current && (
@@ -389,6 +378,15 @@ export function App() {
               queryDay={(key) => client.current!.day(tz, key, skipRange)}
               queryWord={(w) => client.current!.word(tz, stats.year, w, skipRange)}
               skip={offerSkip(info?.meta, tz) ? { on: skipPref === 'skip', set: (on) => chooseSkip(on, 'explore') } : null}
+            />
+          )}
+          {phase === 'story' && stats && viewer && (
+            <ShareSheet
+              open={!!sharing}
+              onClose={() => setSharing(null)}
+              from="story"
+              pal={sharing ? PALETTES[sharing.palette] : undefined}
+              card={sharing ? { id: sharing.id, render: () => viewer.renderCard(sharing, env()), filename: viewer.cardName(sharing, stats), year: stats.year } : undefined}
             />
           )}
           <AnimatePresence>

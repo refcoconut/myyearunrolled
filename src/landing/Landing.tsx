@@ -6,7 +6,8 @@ import { ShapeField } from '../ui/Shapes';
 import { Rise, Words } from '../ui/Motion';
 import { Icon } from '../ui/Icon';
 import { SiteFooter } from '../ui/SiteFooter';
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Clock, FileArchive, Fingerprint, FolderOpen, Heart, Images, MessageSquareQuote, Sparkles, Users, Wrench } from 'lucide-react';
+import { ShareSheet, SiteShare } from '../share/ShareSheet';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Clock, FileArchive, Fingerprint, FolderOpen, Heart, Images, MessageSquareQuote, Share2, Sparkles, Users, Wrench } from 'lucide-react';
 import { canPickDirectory, fromDrop, fromFileList, fromZip, pickDirectory, type ArchiveSource } from '../archive/sources';
 import { setTelemetryOptOut, telemetryMode } from '../telemetry';
 import { GUIDE_PATH, seasonYear } from '../site';
@@ -29,6 +30,7 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
   const zipInput = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [telemetry, setTelemetry] = useState(telemetryMode);
+  const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
     let depth = 0;
@@ -82,21 +84,32 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
 
         <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-5 py-4">
           <span className="kicker text-sm">{t.appName}</span>
-          {/* A real link to the other language's page, so search engines can follow it. */}
-          <a
-            href={t.common.languageTag === 'he' ? 'he/' : '../'}
-            hrefLang={t.common.languageTag}
-            onClick={(e) => {
-              e.preventDefault();
-              onToggleLang();
-            }}
-            className="rounded-full border-0 bg-white/10 px-4 py-2 text-sm font-bold text-inherit no-underline backdrop-blur"
-            aria-label={t.common.languageName}
-            title={t.common.languageName}
-            lang={t.common.languageTag}
-          >
-            {t.common.language}
-          </a>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setSharing(true)}
+              className="inline-flex items-center gap-2 rounded-full border-0 bg-white/10 px-4 py-2 text-sm font-bold text-inherit backdrop-blur"
+              aria-label={t.share.site.button}
+              title={t.share.site.button}
+            >
+              <Icon as={Share2} />
+              <span className="max-[380px]:hidden">{t.common.share}</span>
+            </button>
+            {/* A real link to the other language's page, so search engines can follow it. */}
+            <a
+              href={t.common.languageTag === 'he' ? 'he/' : '../'}
+              hrefLang={t.common.languageTag}
+              onClick={(e) => {
+                e.preventDefault();
+                onToggleLang();
+              }}
+              className="rounded-full border-0 bg-white/10 px-4 py-2 text-sm font-bold text-inherit no-underline backdrop-blur"
+              aria-label={t.common.languageName}
+              title={t.common.languageName}
+              lang={t.common.languageTag}
+            >
+              {t.common.language}
+            </a>
+          </div>
         </div>
 
         <div className="relative z-10 max-w-3xl">
@@ -258,7 +271,10 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
         </div>
       </section>
 
+      <SiteShare from="landing" pal={pal} className="relative z-10 mx-auto max-w-3xl px-6 pb-16" />
+
       <SiteFooter className="relative z-10 px-6 pb-20" />
+      <ShareSheet open={sharing} onClose={() => setSharing(false)} from="landing_header" pal={pal} />
 
       {dragging && (
         <div className="pointer-events-none fixed inset-4 z-50 grid place-items-center rounded-[36px] border-4 border-dashed" style={{ borderColor: pal.accent, background: `${pal.bg}dd` }}>

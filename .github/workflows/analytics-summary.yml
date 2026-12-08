@@ -1,0 +1,45 @@
+name: Analytics summary
+
+# Posts a summary of the site's anonymous usage counts to a webhook every few days
+# (see scripts/analytics-summary.ts and README, "Analytics summary").
+#
+# It runs once a day and sends only on every SUMMARY_EVERY_DAYS-th day. It only reads from
+# PostHog and never builds or deploys the site, so it cannot affect the site or a deploy
+# that runs at the same time. Until the secrets are set, each run just says so and stops.
+
+on:
+  schedule:
+    - cron: '17 6 * * *' # 06:17 UTC: 08:17 in Israel in winter, 09:17 in summer
+  workflow_dispatch:
+    inputs:
+      send_now:
+        description: Send a summary now, whatever the day
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: analytics-summary
+  cancel-in-progress: false
+
+jobs:
+  summary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node --experimental-strip-types --no-warnings scripts/analytics-summary.ts
+        env:
+          POSTHOG_PERSONAL_API_KEY: ${{ secrets.POSTHOG_PERSONAL_API_KEY }}
+          SUMMARY_WEBHOOK_URL: ${{ secrets.SUMMARY_WEBHOOK_URL }}
+          POSTHOG_PROJECT_ID: ${{ vars.POSTHOG_PROJECT_ID }}
+          POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
+          SUMMARY_EVERY_DAYS: ${{ vars.SUMMARY_EVERY_DAYS }}
+          SUMMARY_FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.send_now && '1' || '' }}

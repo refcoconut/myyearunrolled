@@ -19,6 +19,13 @@ Hebrew (RTL) and English, chosen from the browser language, with a toggle.
 
 The story opens on the year the archive was generated. The end of the story, and the dashboard, let you switch to any earlier year or to "All time", and change the time zone.
 
+Every card has a **Share** button. It opens a sheet with the card and these options:
+- **Share image**: the device's share sheet, on phones and some computers. This is how the card itself reaches Instagram, WhatsApp or the X app.
+- **Download** and **Copy image**.
+- **Post links** for X, WhatsApp, Telegram, Facebook, Threads, Bluesky, Reddit and email. Networks take only text and a link from a website. So on a computer, picking a network also copies the image, ready to paste into the post.
+
+The first screen and the guide page also have a **Share Unrolled** section, with the same links and a short message about the site.
+
 No archive at hand? **Try a sample archive** builds a synthetic one, in the language of the interface. Switching language while it is open rebuilds it in the other language, with the same numbers.
 
 ## What it reads, and what it never reads
@@ -37,7 +44,7 @@ Some numbers come with caveats, which the app states:
 Optional, anonymous, and off unless a PostHog project key is set at build time. It is always off on the dev server.
 
 **What is sent**
-- Usage events, at most about a dozen per visit: `$pageview`, `archive_opened` (how it was opened: folder, zip, drop or sample, and how many seconds it took), `archive_failed` (how, and whether it had no posts or could not be read), `story_progress` (25, 50, 75%), `story_completed`, `story_exited` (at which slide id), `story_replayed`, `dashboard_opened`, `year_changed` (latest, earlier or all), `language_changed`, `timezone_changed` (not which zone), `card_shared` (which slide id), `cards_saved`.
+- Usage events, at most about a dozen per visit: `$pageview`, `archive_opened` (how it was opened: folder, zip, drop or sample, and how many seconds it took), `archive_failed` (how, and whether it had no posts or could not be read), `story_progress` (25, 50, 75%), `story_completed`, `story_exited` (at which slide id), `story_replayed`, `dashboard_opened`, `year_changed` (latest, earlier or all), `language_changed`, `timezone_changed` (not which zone), `card_shared` (which slide id, and how: `native` share sheet, `download`, `copy_image`, `copy_link` or the network picked), `cards_saved`, `site_shared` (how, and from where: the `landing_header` button or the `landing` section).
 - Error reports (`$exception`) with the error type, a scrubbed message and stack frames on the site's own scripts, plus the last few log lines.
 - Logs: `log.warn` and `log.error` go to PostHog Logs (for example, "archive file skipped: likes"). `log.debug` and `log.info` stay in the browser and only appear as context in the next error report.
 - With every event: the UI language, the browser's language code (`he`, `en`), the app version, browser, OS and device type (as PostHog reads them from the user agent), the referring site's domain, and the page address (without its query on events; the app's addresses never hold personal data).
@@ -61,6 +68,26 @@ Error text is scrubbed before it leaves, because errors can quote their input (a
 4. Deploy again. Without the variable the build has no telemetry, and the Content-Security-Policy allows no other origin.
 
 The SDK (`posthog-js`, the slim build with only error tracking and logs) is loaded lazily in its own chunk after the page is up, and it never loads scripts from PostHog. PostHog's free tier covered 1M events and 100K error reports a month at the time of writing; at about a dozen events per visit that is tens of thousands of visits a month. If you add a payment card, set billing limits in PostHog.
+
+**The app never waits for it.** Every call returns at once and nothing in the app reads an answer from PostHog. The SDK sends in the background, and an error it throws is dropped (`safely()` in `src/telemetry/index.ts`). So when PostHog is slow, busy (429), down (5xx), blocked by an ad blocker or never answers, some counts are lost and the app works exactly the same. Browser runs with each of those failures loaded the story just as fast, shared cards, and showed no errors.
+
+### Analytics summary
+
+`.github/workflows/analytics-summary.yml` posts a short summary of the counts to a webhook every few days, in Hebrew. It covers visits, archives opened (real and sample), finished stories, dashboard visits, shares, errors and failed loads, each compared with the period before. It runs `scripts/analytics-summary.ts` once a day, at 06:17 UTC, and sends on every `SUMMARY_EVERY_DAYS`-th day (default 5); the summary covers that many days.
+
+It only reads from PostHog, through the query API, and never builds or deploys the site. It has its own concurrency group, so it cannot hold up a deploy, and the site does not depend on it. If PostHog does not answer, it tries again three times (honoring `Retry-After`). If PostHog still fails, it posts a short "could not read the data this time" note and marks the run as failed, which makes GitHub email you.
+
+Setting it up, in the GitHub repository (**Settings → Secrets and variables → Actions**):
+- Secret `POSTHOG_PERSONAL_API_KEY`: a PostHog personal API key (**Settings → Personal API keys**) with only the **Query: Read** scope, limited to this project.
+- Secret `SUMMARY_WEBHOOK_URL`: where to post. The format is chosen from the address:
+  - Slack (`hooks.slack.com`): `{text}`.
+  - Discord (`discord.com/api/webhooks/…`): `{content}`.
+  - Telegram (`https://api.telegram.org/bot<token>/sendMessage?chat_id=<id>`): `{text}`.
+  - Anything else (Make, Zapier, n8n, your own server): JSON with `text`, `from`, `to`, `days` and each count as `{current, previous}`.
+- Variable `POSTHOG_PROJECT_ID`: the project's number (**PostHog → Settings → Project**).
+- Variable `SUMMARY_EVERY_DAYS` (optional): for example `5` or `10`.
+
+Until the two secrets are set, each daily run just says it is not set up and stops. To send one now: **Actions → Analytics summary → Run workflow**. GitHub pauses scheduled workflows in a public repository after 60 days without activity; re-enabling the workflow on the Actions tab resumes it.
 
 ## Development
 
@@ -128,10 +155,11 @@ The Hebrew page lives at `/he/`. Opening it shows Hebrew; switching language mov
 | `src/stats` | Time-zone-aware stats, Hebrew/English text analysis, persona, insights |
 | `src/story` | The story player and the slides |
 | `src/explore` | The dashboard (day and word explorers) |
-| `src/share` | 1080×1920 PNG share cards and "save all" |
+| `src/share` | 1080×1920 PNG share cards, "save all", the share sheet and the share links |
 | `src/telemetry` | Anonymous usage events, error reports and the logger, with the scrubbing rules |
 | `src/landing` | The first screen: archive picking, what you'll discover, privacy, questions |
 | `src/guide` | The "how to download your archive" page (static, built by the prerender step) |
+| `scripts` | `stats-cli.ts` (the stats pipeline in Node) and `analytics-summary.ts` (the scheduled summary) |
 | `src/seo` | Build-time prerender of the home and guide pages in both languages, their metadata, `robots.txt` and the sitemap |
 | `src/i18n` | All copy in English and gender-neutral Hebrew |
 

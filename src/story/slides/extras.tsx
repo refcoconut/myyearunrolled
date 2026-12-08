@@ -5,7 +5,7 @@ import { Count, Pop, Rise, Words, useNoAnim } from '../../ui/Motion';
 import { Avatar, PostCard } from '../../ui/Post';
 import { Sticker } from '../../ui/Shapes';
 import { MonthBars } from '../../ui/charts';
-import { Ban, BarChart3, Bookmark, Download, Images, RotateCcw, Search, VolumeX } from 'lucide-react';
+import { Ban, BarChart3, Bookmark, Images, RotateCcw, Search, Share2, VolumeX } from 'lucide-react';
 import { Icon } from '../../ui/Icon';
 import { Scroll, Slide, Small, fit, signedPct } from './kit';
 
@@ -363,7 +363,7 @@ function SummaryActions({ s, t, pal, actions }: Pick<SlideCtx, 's' | 't' | 'f' |
     <div className="mt-auto pt-[2cqh]" data-interactive>
       <div className="flex flex-wrap gap-[2cqw]">
         <button className={btn} style={{ background: pal.ink, color: pal.bg }} onClick={actions.share} disabled={!!actions.busy}>
-          <Icon as={Download} /> {t.common.saveImage}
+          <Icon as={Share2} /> {t.common.share}
         </button>
         <button className={btn} style={{ background: pal.accent, color: pal.bg }} onClick={actions.saveAll} disabled={!!actions.busy}>
           <Icon as={Images} /> {actions.busy ?? t.common.saveAll}
