@@ -1,5 +1,7 @@
 # Unrolled: your year on X, unrolled
 
+**Try it: [myyearunrolled.com](https://myyearunrolled.com)** · [בעברית](https://myyearunrolled.com/he/)
+
 A Wrapped-style story built from your own X (Twitter) archive. Pick the archive folder (or the zip X sent you) and get an animated, interactive year in review: your people, your words, your hours, your best posts, a 16-type persona, quizzes, share cards, and a dashboard to dig deeper.
 
 Everything runs in your browser. The archive is never uploaded anywhere. The only other site the app may talk to is PostHog, for anonymous usage counts and error reports that never include anything from the archive (see [Telemetry](#telemetry)); people can turn that off on the first screen.
@@ -66,7 +68,7 @@ Error text is scrubbed before it leaves, because errors can quote their input (a
 - A browser that sends Do Not Track or Global Privacy Control gets error reports only, no usage events.
 
 **Setting it up** (maintainers)
-1. Create a free PostHog Cloud project, in the EU region.
+1. Create a free PostHog Cloud project (EU or US region).
 2. In the project settings, turn on **Discard client IP data**. Leave session replay, autocapture, heatmaps and surveys off: the app turns them off too, but the setting makes it explicit.
 3. In the GitHub repository: **Settings → Secrets and variables → Actions → Variables**, add `POSTHOG_KEY` with the project API key (`phc_…`). It is a public, write-only key, which is why it is a variable and not a secret. For the US region, also add `POSTHOG_HOST` = `https://us.i.posthog.com`.
 4. Deploy again. Without the variable the build has no telemetry, and the Content-Security-Policy allows no other origin.
