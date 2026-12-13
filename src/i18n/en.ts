@@ -77,6 +77,8 @@ export const en = {
 
   remind: {
     button: 'Remind me when it’s ready',
+    heroAsk: 'No archive yet?',
+    heroAction: 'Remind me when it’s ready',
     guideLink: 'Set a reminder for when it’s ready',
     title: 'A reminder to come back',
     lead: 'X usually takes a day or two to prepare your archive. Choose when to be reminded, and add it to your calendar.',

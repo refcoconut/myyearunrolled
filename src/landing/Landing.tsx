@@ -148,6 +148,15 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
           <Rise delay={1.15} className="mt-4 text-sm opacity-75">
             {t.landing.drop}
           </Rise>
+          <Rise delay={1.2} className="mt-3 text-[15px]">
+            <button onClick={() => setReminding('landing_hero')} className="inline-flex flex-wrap items-center justify-center gap-x-1.5 border-0 bg-transparent p-0 text-inherit">
+              <span style={{ color: pal.accent2 }}>
+                <Icon as={BellRing} />
+              </span>
+              <span className="opacity-85">{t.remind.heroAsk}</span>
+              <span className="font-black underline underline-offset-4">{t.remind.heroAction}</span>
+            </button>
+          </Rise>
           <Rise delay={1.3} className="mt-6 flex flex-wrap justify-center gap-3">
             <button onClick={onDemo} className="inline-flex items-center gap-2 rounded-full border-2 bg-transparent px-5 py-2.5 text-base font-bold text-inherit" style={{ borderColor: `${pal.ink}55` }}>
               <Icon as={Sparkles} /> {t.landing.demo}
