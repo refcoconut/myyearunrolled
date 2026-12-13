@@ -1,7 +1,7 @@
 // "How to download your X archive": a plain page, rendered to HTML at build time
 // (src/seo/prerender.tsx) and served without any JavaScript.
 
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BellRing } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { GUIDE_PATH } from '../site';
 import { Icon } from '../ui/Icon';
@@ -77,7 +77,13 @@ export function Guide() {
             </li>
           ))}
         </ol>
-        {cta}
+        <div className="flex flex-wrap items-center gap-x-6">
+          {cta}
+          {/* The page has no JavaScript: the home page opens the reminder. */}
+          <a href={`${HOME}#remind`} className="mt-8 inline-flex items-center gap-2 text-[17px] font-black text-inherit underline underline-offset-4">
+            <Icon as={BellRing} /> {t.remind.guideLink}
+          </a>
+        </div>
 
         <h2 className="display mb-6 mt-16 text-[clamp(30px,4.5vw,44px)]">{g.tipsTitle}</h2>
         <div className="space-y-4">

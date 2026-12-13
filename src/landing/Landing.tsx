@@ -7,7 +7,8 @@ import { Rise, Words } from '../ui/Motion';
 import { Icon } from '../ui/Icon';
 import { SiteFooter } from '../ui/SiteFooter';
 import { ShareSheet, SiteShare } from '../share/ShareSheet';
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Clock, FileArchive, Fingerprint, FolderOpen, Heart, Images, MessageSquareQuote, Share2, Sparkles, Users, Wrench } from 'lucide-react';
+import { ReminderSheet } from '../remind/ReminderSheet';
+import { ArrowLeft, ArrowRight, BellRing, Check, ChevronDown, Clock, FileArchive, Fingerprint, FolderOpen, Heart, Images, MessageSquareQuote, Share2, Sparkles, Users, Wrench } from 'lucide-react';
 import { canPickDirectory, fromDrop, fromFileList, fromZip, pickDirectory, type ArchiveSource } from '../archive/sources';
 import { setTelemetryOptOut, telemetryMode } from '../telemetry';
 import { GUIDE_PATH, seasonYear } from '../site';
@@ -31,6 +32,14 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
   const [dragging, setDragging] = useState(false);
   const [telemetry, setTelemetry] = useState(telemetryMode);
   const [sharing, setSharing] = useState(false);
+  const [reminding, setReminding] = useState<string | null>(null);
+
+  // The archive guide links here with #remind to open the reminder.
+  useEffect(() => {
+    if (location.hash !== '#remind') return;
+    history.replaceState(history.state, '', location.pathname + location.search);
+    setReminding('guide');
+  }, []);
 
   useEffect(() => {
     let depth = 0;
@@ -240,7 +249,14 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
               </li>
             ))}
           </ol>
-          <a href={GUIDE_PATH} className="mt-6 inline-flex items-center gap-2 text-[17px] font-black text-inherit underline underline-offset-4">
+          <button
+            onClick={() => setReminding('landing_how')}
+            className="mt-6 inline-flex items-center gap-2 rounded-full border-0 px-5 py-3 text-[16px] font-black transition-transform active:scale-95"
+            style={{ background: pal.accent2, color: pal.bg }}
+          >
+            <Icon as={BellRing} /> {t.remind.button}
+          </button>
+          <a href={GUIDE_PATH} className="mt-5 flex w-fit items-center gap-2 text-[17px] font-black text-inherit underline underline-offset-4">
             {t.landing.guideLink} <Icon as={t.dir === 'rtl' ? ArrowLeft : ArrowRight} />
           </a>
         </div>
@@ -275,6 +291,7 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
 
       <SiteFooter className="relative z-10 px-6 pb-20" />
       <ShareSheet open={sharing} onClose={() => setSharing(false)} from="landing_header" pal={pal} />
+      <ReminderSheet open={!!reminding} onClose={() => setReminding(null)} from={reminding ?? ''} pal={pal} />
 
       {dragging && (
         <div className="pointer-events-none fixed inset-4 z-50 grid place-items-center rounded-[36px] border-4 border-dashed" style={{ borderColor: pal.accent, background: `${pal.bg}dd` }}>

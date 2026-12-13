@@ -1,5 +1,6 @@
 import type { Copy } from './en';
 import type { Chronotype, PostKind } from '../stats/types';
+import { X_ARCHIVE_URL } from '../remind/reminder';
 
 const count = (n: number, one: string, many: string, num: string) => (n === 1 ? `${one} אחד` : `${num} ${many}`);
 const countF = (n: number, one: string, many: string, num: string) => (n === 1 ? `${one} אחת` : `${num} ${many}`);
@@ -69,6 +70,28 @@ export const he: Copy = {
       { q: 'הקובץ ענק', a: 'זה בגלל התמונות והסרטונים. לא צריך למחוק כלום: פותחים את ה-zip כמו שהוא.' },
     ],
     home: 'לעמוד הבית של Unrolled',
+  },
+
+  remind: {
+    button: 'להזכיר לי כשהארכיון מוכן',
+    guideLink: 'תזכורת ביומן לכשהארכיון מוכן',
+    title: 'תזכורת לחזור לכאן',
+    lead: 'בדרך כלל לוקח ל-X יום או יומיים להכין את הארכיון. בחרו מתי להזכיר לכם, והוסיפו את התזכורת ליומן.',
+    slots: { morning: 'בוקר', noon: 'צהריים', evening: 'ערב', custom: 'זמן אחר' },
+    slotsLabel: 'מתי להזכיר',
+    tomorrow: 'מחר',
+    dayAfter: 'מחרתיים',
+    customLabel: 'תאריך ושעה',
+    past: 'בחרו זמן עתידי.',
+    soon: 'זה פחות מיום מעכשיו. ייתכן שהארכיון עוד לא יהיה מוכן.',
+    ics: 'יומן אפל, Outlook',
+    icsHint: 'ביומן אפל או Outlook, פותחים את הקובץ שיורד.',
+    google: 'יומן Google',
+    privacy: 'התזכורת נכנסת ישר ליומן שלכם. שום דבר לא נשלח אלינו.',
+    event: {
+      title: 'הארכיון שלכם מ-X אמור להיות מוכן',
+      details: `מורידים אותו מ-X ופותחים ב-Unrolled כדי לראות את השנה שלכם.\n\nלהורדת הארכיון: ${X_ARCHIVE_URL}`,
+    },
   },
 
   crash: {

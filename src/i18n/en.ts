@@ -1,4 +1,5 @@
 import type { Chronotype, PostKind } from '../stats/types';
+import { X_ARCHIVE_URL } from '../remind/reminder';
 
 type BookHow = 'times' | 'about' | 'more' | 'half' | 'third' | 'quarter';
 type BookKind = 'book' | 'series' | 'text' | 'speech' | 'document' | 'scripture' | 'prayer' | 'poem' | 'anthem' | 'song';
@@ -72,6 +73,28 @@ export const en = {
       { q: 'The file is huge', a: 'That’s the photos and videos. You don’t need to delete anything: open the .zip as it is.' },
     ],
     home: 'Unrolled home',
+  },
+
+  remind: {
+    button: 'Remind me when it’s ready',
+    guideLink: 'Set a reminder for when it’s ready',
+    title: 'A reminder to come back',
+    lead: 'X usually takes a day or two to prepare your archive. Choose when to be reminded, and add it to your calendar.',
+    slots: { morning: 'Morning', noon: 'Noon', evening: 'Evening', custom: 'Other time' },
+    slotsLabel: 'When to remind you',
+    tomorrow: 'Tomorrow',
+    dayAfter: 'Day after tomorrow',
+    customLabel: 'Date and time',
+    past: 'Choose a time in the future.',
+    soon: 'That’s less than a day away. X may not be done by then.',
+    ics: 'Apple Calendar, Outlook',
+    icsHint: 'For Apple Calendar or Outlook, open the file that downloads.',
+    google: 'Google Calendar',
+    privacy: 'The reminder goes straight into your calendar. Nothing is sent to us.',
+    event: {
+      title: 'Your X archive should be ready',
+      details: `Download it from X, then open it in Unrolled to see your year.\n\nDownload your archive: ${X_ARCHIVE_URL}`,
+    },
   },
 
   crash: {
