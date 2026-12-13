@@ -16,6 +16,9 @@
 //                             the API host is derived from it. POSTHOG_API_HOST overrides.
 //   SUMMARY_WEBHOOK_URL       secret, where to post. Slack, Discord and Telegram get their
 //                             own format; any other address gets JSON (text and numbers).
+//   SUMMARY_WEBHOOK_TOKEN     optional secret. When set, any other address (n8n, Make, your
+//                             own server) also gets it as "Authorization: Bearer <token>", so
+//                             the address alone is not enough to post to it.
 //   SUMMARY_EVERY_DAYS        how often, in days (default 5). The summary covers that many days.
 //   SUMMARY_FORCE=1           send today, whatever the day.
 //   SUMMARY_DRY_RUN=1         print the message instead of posting it.
@@ -156,15 +159,39 @@ export function formatMessage(s: Summary): string {
   ].join('\n');
 }
 
-/** The request body for the webhook, by where it points. */
-export function webhookBody(url: string, text: string, summary?: Summary): Record<string, unknown> {
+type Service = 'slack' | 'discord' | 'telegram' | 'generic';
+
+function service(url: string): Service {
   const host = new URL(url).hostname;
-  if (host === 'hooks.slack.com') return { text };
-  if (/(^|\.)discord(app)?\.com$/.test(host)) return { content: text.slice(0, 2000) };
-  if (host === 'api.telegram.org') return { text, disable_web_page_preview: true };
-  if (!summary) return { text };
-  const { from, to, ...counts } = summary;
-  return { text, from: from.toISOString(), to: to.toISOString(), ...counts };
+  if (host === 'hooks.slack.com') return 'slack';
+  if (/(^|\.)discord(app)?\.com$/.test(host)) return 'discord';
+  if (host === 'api.telegram.org') return 'telegram';
+  return 'generic';
+}
+
+/**
+ * The request body for the webhook, by where it points. Any other address gets the numbers too,
+ * with status "ok"; when PostHog could not be read it gets status "failed", the day and the text.
+ */
+export function webhookBody(url: string, text: string, summary?: Summary, failure?: { days: number; at: Date }): Record<string, unknown> {
+  const kind = service(url);
+  if (kind === 'slack') return { text };
+  if (kind === 'discord') return { content: text.slice(0, 2000) };
+  if (kind === 'telegram') return { text, disable_web_page_preview: true };
+  if (summary) {
+    const { from, to, ...counts } = summary;
+    return { status: 'ok', text, from: from.toISOString(), to: to.toISOString(), ...counts };
+  }
+  if (failure) return { status: 'failed', text, days: failure.days, to: failure.at.toISOString() };
+  return { text };
+}
+
+/** Headers for the webhook. The token goes only to addresses of your own, never to Slack, Discord or Telegram. */
+export function webhookHeaders(url: string, token?: string): Record<string, string> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const t = token?.trim();
+  if (t && service(url) === 'generic') headers.Authorization = `Bearer ${t}`;
+  return headers;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -215,8 +242,8 @@ export async function queryPostHog(env: Env, days: number, doFetch: Fetch = fetc
   }));
 }
 
-export async function postWebhook(url: string, body: Record<string, unknown>, doFetch: Fetch = fetch, waits?: number[]): Promise<void> {
-  await request(doFetch, url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 'Webhook', waits);
+export async function postWebhook(url: string, body: Record<string, unknown>, doFetch: Fetch = fetch, waits?: number[], token?: string): Promise<void> {
+  await request(doFetch, url, { method: 'POST', headers: webhookHeaders(url, token), body: JSON.stringify(body) }, 'Webhook', waits);
 }
 
 export interface RunResult {
@@ -240,6 +267,7 @@ export async function run(env: Env, now = new Date(), doFetch: Fetch = fetch, wa
     return { status: 'not-today' };
   }
   const webhook = env.SUMMARY_WEBHOOK_URL?.trim();
+  const token = env.SUMMARY_WEBHOOK_TOKEN;
   let rows: Row[];
   try {
     rows = await queryPostHog(env, every, doFetch, waits);
@@ -247,7 +275,11 @@ export async function run(env: Env, now = new Date(), doFetch: Fetch = fetch, wa
     const reason = (e as Error).message;
     console.error(reason);
     const text = `סיכום Unrolled: הפעם לא הצלחתי לקרוא את הנתונים מ-PostHog (${reason}). האתר עצמו לא מושפע. אנסה שוב בסבב הבא.`;
-    if (webhook && !dryRun) await postWebhook(webhook, webhookBody(webhook, text), doFetch, waits).catch((err) => console.error((err as Error).message));
+    if (webhook && !dryRun) {
+      await postWebhook(webhook, webhookBody(webhook, text, undefined, { days: every, at: now }), doFetch, waits, token).catch((err) =>
+        console.error((err as Error).message),
+      );
+    }
     return { status: 'failed', message: text };
   }
   const summary = summarize(rows, every, now);
@@ -256,7 +288,7 @@ export async function run(env: Env, now = new Date(), doFetch: Fetch = fetch, wa
     console.log(text);
     return { status: 'printed', message: text };
   }
-  await postWebhook(webhook!, webhookBody(webhook!, text, summary), doFetch, waits);
+  await postWebhook(webhook!, webhookBody(webhook!, text, summary), doFetch, waits, token);
   console.log(`Sent the ${every}-day summary.`);
   return { status: 'sent', message: text };
 }

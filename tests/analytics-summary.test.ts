@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { apiHost, buildQuery, change, formatMessage, isSendDay, parseEvery, run, summarize, webhookBody, type Row } from '../scripts/analytics-summary';
+import { apiHost, buildQuery, change, formatMessage, isSendDay, parseEvery, run, summarize, webhookBody, webhookHeaders, type Row } from '../scripts/analytics-summary';
 
 const NOW = new Date('2026-12-08T06:17:00Z');
 const ROWS: Row[] = [
@@ -94,7 +94,23 @@ describe('summary', () => {
     expect(webhookBody('https://discord.com/api/webhooks/1/x', 'hi', s)).toEqual({ content: 'hi' });
     expect(webhookBody('https://api.telegram.org/bot1:x/sendMessage?chat_id=5', 'hi', s)).toMatchObject({ text: 'hi' });
     const generic = webhookBody('https://hook.eu1.make.com/x', 'hi', s);
-    expect(generic).toMatchObject({ text: 'hi', days: 5, visits: { current: 1200, previous: 1000 }, from: '2026-12-03T06:17:00.000Z' });
+    expect(generic).toMatchObject({ status: 'ok', text: 'hi', days: 5, visits: { current: 1200, previous: 1000 }, from: '2026-12-03T06:17:00.000Z' });
+    expect(webhookBody('https://n8n.example.com/webhook/x', 'oops', undefined, { days: 5, at: NOW })).toEqual({
+      status: 'failed',
+      text: 'oops',
+      days: 5,
+      to: '2026-12-08T06:17:00.000Z',
+    });
+  });
+
+  it('sends the token only to an address of your own', () => {
+    const own = webhookHeaders('https://me.app.n8n.cloud/webhook/abc', ' tok123 ');
+    expect(own).toEqual({ 'Content-Type': 'application/json', Authorization: 'Bearer tok123' });
+    expect(webhookHeaders('https://me.app.n8n.cloud/webhook/abc')).toEqual({ 'Content-Type': 'application/json' });
+    expect(webhookHeaders('https://me.app.n8n.cloud/webhook/abc', '  ')).not.toHaveProperty('Authorization');
+    for (const url of ['https://hooks.slack.com/services/x', 'https://discord.com/api/webhooks/1/x', 'https://api.telegram.org/bot1:x/sendMessage?chat_id=5']) {
+      expect(webhookHeaders(url, 'tok123')).not.toHaveProperty('Authorization');
+    }
   });
 });
 
@@ -123,6 +139,22 @@ describe('run', () => {
     expect(JSON.parse(String(init.body)).query.kind).toBe('HogQLQuery');
     expect(sent).toHaveLength(1);
     expect(sent[0].body.text).toContain('ביקורים: 1,200');
+    expect(sent[0].body.status).toBe('ok');
+  });
+
+  it('posts with the token when one is set, and without it otherwise', async () => {
+    const withToken = fakeFetch();
+    await run({ ...ENV, SUMMARY_WEBHOOK_TOKEN: 'tok123' }, NOW, withToken.f);
+    const calls = (withToken.f as unknown as ReturnType<typeof vi.fn>).mock.calls;
+    const hook = calls.find(([u]) => String(u) === ENV.SUMMARY_WEBHOOK_URL)!;
+    expect((hook[1] as RequestInit).headers).toMatchObject({ Authorization: 'Bearer tok123' });
+    const ph = calls.find(([u]) => String(u).includes('posthog.com'))!;
+    expect((ph[1] as RequestInit).headers).toMatchObject({ Authorization: 'Bearer phx_test' });
+
+    const without = fakeFetch();
+    await run(ENV, NOW, without.f);
+    const plain = (without.f as unknown as ReturnType<typeof vi.fn>).mock.calls.find(([u]) => String(u) === ENV.SUMMARY_WEBHOOK_URL)!;
+    expect((plain[1] as RequestInit).headers).not.toHaveProperty('Authorization');
   });
 
   it('retries when PostHog is busy, then carries on', async () => {
@@ -139,6 +171,16 @@ describe('run', () => {
     expect(sent).toHaveLength(1);
     expect(String(sent[0].body.text)).toContain('האתר עצמו לא מושפע');
     expect(String(sent[0].body.text)).toContain('HTTP 429');
+    expect(sent[0].body).toMatchObject({ status: 'failed', days: 5, to: '2026-12-08T06:17:00.000Z' });
+  });
+
+  it('fails the run when the webhook refuses the token, without retrying', async () => {
+    const { f } = fakeFetch();
+    const refusing = vi.fn(async (url: string | URL | Request, init?: RequestInit) =>
+      String(url).includes('posthog.com') ? f(url, init) : new Response('Authorization data is wrong!', { status: 403 }),
+    );
+    await expect(run({ ...ENV, SUMMARY_WEBHOOK_TOKEN: 'wrong' }, NOW, refusing as unknown as typeof fetch, [0, 0, 0])).rejects.toThrow('Webhook: HTTP 403');
+    expect(refusing.mock.calls.filter(([u]) => !String(u).includes('posthog.com'))).toHaveLength(1);
   });
 
   it('does not retry a wrong key', async () => {

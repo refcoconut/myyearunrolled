@@ -89,9 +89,10 @@ Setting it up, in the GitHub repository (**Settings → Secrets and variables �
   - Slack (`hooks.slack.com`): `{text}`.
   - Discord (`discord.com/api/webhooks/…`): `{content}`.
   - Telegram (`https://api.telegram.org/bot<token>/sendMessage?chat_id=<id>`): `{text}`.
-  - Anything else (Make, Zapier, n8n, your own server): JSON with `text`, `from`, `to`, `days` and each count as `{current, previous}`.
+  - Anything else (Make, Zapier, n8n, your own server): JSON with `status` (`ok`), `text`, `from`, `to`, `days` and each count as `{current, previous}`. When PostHog could not be read, it gets `status` `failed`, `text`, `days` and `to` only.
+- Secret `SUMMARY_WEBHOOK_TOKEN` (optional): sent as `Authorization: Bearer <token>` to an address of your own (not to Slack, Discord or Telegram). In n8n, protect the Webhook node with **Header Auth**: name `Authorization`, value `Bearer <token>`. Then the address alone is not enough to post to it.
 - Variable `POSTHOG_PROJECT_ID`: the project's number (**PostHog → Settings → Project**).
-- Variable `SUMMARY_EVERY_DAYS` (optional): for example `5` or `10`.
+- Variable `SUMMARY_EVERY_DAYS` (optional): for example `5` or `10`, or `1` for a row a day when the webhook stores the counts.
 
 Until the two secrets are set, each daily run just says it is not set up and stops. To send one now: **Actions → Analytics summary → Run workflow**. GitHub pauses scheduled workflows in a public repository after 60 days without activity; re-enabling the workflow on the Actions tab resumes it.
 
