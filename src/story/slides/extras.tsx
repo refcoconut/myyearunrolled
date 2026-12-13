@@ -114,8 +114,12 @@ function Defense({ s, t, f, pal }: SlideCtx) {
 function ThenNow({ s, t, f, pal }: SlideCtx) {
   const p = s.prev!;
   const pName = (code: string | null) => (code ? t.persona.types[code]?.name ?? code : null);
+  // While this year is still running, its counts are set against the same dates of the year before,
+  // not against all of it (see computeYear).
+  const same = s.range.partial;
+  const prevLikes = same ? s.likesGiven?.prev ?? null : p.likesGiven;
   const rows: { label: string; a: string | null; b: string | null }[] = [
-    { label: t.thenNow.posts, a: f.n(p.all), b: f.n(s.totals.all) },
+    { label: t.thenNow.posts, a: f.n(same ? p.allSame : p.all), b: f.n(s.totals.all) },
     {
       label: t.thenNow.replyShare,
       a: p.written ? f.pct((p.reply / p.written) * 100) : null,
@@ -124,7 +128,7 @@ function ThenNow({ s, t, f, pal }: SlideCtx) {
     { label: t.thenNow.peakHour, a: p.peakHour != null ? f.hour(p.peakHour) : null, b: s.peakHour != null ? f.hour(s.peakHour) : null },
     { label: t.thenNow.topPerson, a: p.topPerson ? `@${p.topPerson}` : null, b: s.people[0] ? `@${s.people[0].handle}` : null },
     { label: t.thenNow.word, a: p.wordOfYear, b: s.words.wordOfYear },
-    { label: t.thenNow.likes, a: p.likesGiven ? f.n(p.likesGiven) : null, b: s.likesGiven ? f.n(s.likesGiven.count) : null },
+    { label: t.thenNow.likes, a: prevLikes ? f.n(prevLikes) : null, b: s.likesGiven ? f.n(s.likesGiven.count) : null },
     { label: t.thenNow.persona, a: pName(p.persona), b: pName(s.persona?.code ?? null) },
   ].filter((r) => r.a && r.b);
   const cols = 'grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-[2.4cqw]';
@@ -154,6 +158,11 @@ function ThenNow({ s, t, f, pal }: SlideCtx) {
           </Rise>
         ))}
       </div>
+      {same && (
+        <Rise delay={0.6 + rows.length * 0.2} className="mt-[2cqh] text-[3.2cqw] font-medium leading-snug opacity-70" as="p">
+          {t.thenNow.sameDates(f.day(s.range.endKey))}
+        </Rise>
+      )}
     </Slide>
   );
 }

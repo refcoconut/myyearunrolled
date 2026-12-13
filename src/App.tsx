@@ -171,11 +171,13 @@ export function App() {
         if (isStaleBuildError(e) && reloadForUpdate()) return;
         const msg = (e as Error).message;
         if (msg === 'NO_TWEETS') track('archive_failed', { source, reason: 'no_posts' });
+        else if (msg === 'EMPTY') track('archive_failed', { source, reason: 'empty' });
         else {
           track('archive_failed', { source, reason: 'error' });
           captureError(e, 'load');
         }
-        setError(msg === 'NO_TWEETS' ? COPY[lang].landing.errors.NO_TWEETS : `${COPY[lang].landing.errors.generic} (${msg})`);
+        const known = msg === 'NO_TWEETS' || msg === 'EMPTY' ? COPY[lang].landing.errors[msg] : null;
+        setError(known ?? `${COPY[lang].landing.errors.generic} (${msg})`);
         setPhase('landing');
       }
     },

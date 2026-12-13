@@ -49,6 +49,7 @@ self.onmessage = async (e: MessageEvent<WorkerIn>) => {
   try {
     switch (msg.type) {
       case 'load': {
+        const skipped = new Set<string>();
         const raw = await loadRaw(
           msg.layout,
           (p) => {
@@ -58,10 +59,24 @@ self.onmessage = async (e: MessageEvent<WorkerIn>) => {
           },
           (key, done, total) => post({ type: 'progress', stage: 'parsing', done, total, label: key }),
           // A part of the archive that could not be read is skipped. Report which kind of file, never its content.
-          (key, err) => post({ type: 'log', level: 'warn', message: 'archive file skipped', attrs: { file: key, error: err instanceof Error ? err.name : 'unknown' } }),
+          (key, err) => {
+            skipped.add(key);
+            post({ type: 'log', level: 'warn', message: 'archive file skipped', attrs: { file: key, error: err instanceof Error ? err.name : 'unknown' } });
+          },
         );
         const tweetCount = raw.tweets.length + (raw.communityTweets?.length ?? 0);
-        ds = normalize(raw, (p) => post({ type: 'progress', stage: 'normalizing', done: p, total: 1, posts: tweetCount }));
+        const bad = { post: 0, like: 0 };
+        const next = normalize(
+          raw,
+          (p) => post({ type: 'progress', stage: 'normalizing', done: p, total: 1, posts: tweetCount }),
+          (kind) => bad[kind]++,
+        );
+        if (bad.post || bad.like) post({ type: 'log', level: 'warn', message: 'archive records skipped', attrs: { posts: String(bad.post), likes: String(bad.like) } });
+        if (!next.posts.length) throw new Error('EMPTY');
+        // The story and the dashboard say when some of the archive is missing, so short numbers are not taken as real.
+        const incomplete = [...new Set([...(msg.layout.missing ?? []), ...skipped])];
+        if (incomplete.length) next.meta.incomplete = incomplete;
+        ds = next;
         ready(msg.tz);
         break;
       }

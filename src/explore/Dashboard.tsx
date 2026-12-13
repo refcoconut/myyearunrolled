@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { showEmoji, useI18n } from '../i18n';
+import { incompleteNote } from '../i18n/incomplete';
 import type { PostLite, YearKey, YearStats } from '../stats/types';
 import { PALETTES, type Palette } from '../ui/theme';
 import { MonthBars, RadialClock, YearBars, YearCalendar } from '../ui/charts';
@@ -7,7 +8,7 @@ import { postUrl } from '../ui/Post';
 import { OCT7_RANGE, inSkip } from '../stats/skip';
 import { Icon } from '../ui/Icon';
 import { SiteFooter } from '../ui/SiteFooter';
-import { Bookmark, ExternalLink, Heart, Play, Repeat2, TrendingUp, X } from 'lucide-react';
+import { Bookmark, ExternalLink, Heart, Play, Repeat2, TrendingUp, TriangleAlert, X } from 'lucide-react';
 
 interface Props {
   stats: YearStats;
@@ -107,23 +108,33 @@ const zones = (() => {
 export function Dashboard({ stats: s, tz, onYear, onTz, onBack, onToggleLang, onNewArchive, queryDay, queryWord, skip }: Props) {
   const { t, f, lang } = useI18n();
   const P = PALETTES;
+  const missing = incompleteNote(s.meta, t, lang);
   const [day, setDay] = useState<{ key: string; posts: PostLite[] | null } | null>(null);
   const [word, setWord] = useState<{ w: string; posts: PostLite[] | null } | null>(null);
 
+  // Each list keeps only the answer to its latest question: an answer that arrives after another
+  // day or word was opened, or after the year, time zone or sensitive-days filter changed, is
+  // dropped. Otherwise a day opened before the filter was turned on would stay on screen.
+  const dayAsked = useRef(0);
+  const wordAsked = useRef(0);
   useEffect(() => {
+    dayAsked.current++;
+    wordAsked.current++;
     setDay(null);
     setWord(null);
-  }, [s.year, tz]);
+  }, [s.year, tz, skip?.on]);
 
   const openDay = async (key: string) => {
+    const n = ++dayAsked.current;
     setDay({ key, posts: null });
     const posts = await queryDay(key);
-    setDay({ key, posts });
+    if (n === dayAsked.current) setDay({ key, posts });
   };
   const openWord = async (w: string) => {
+    const n = ++wordAsked.current;
     setWord({ w, posts: null });
     const posts = await queryWord(w);
-    setWord({ w, posts });
+    if (n === wordAsked.current) setWord({ w, posts });
   };
 
   const persona = s.persona ? t.persona.types[s.persona.code] : null;
@@ -178,6 +189,14 @@ export function Dashboard({ stats: s, tz, onYear, onTz, onBack, onToggleLang, on
       </header>
 
       <main className="mx-auto grid max-w-6xl gap-5 px-4 pt-6 lg:grid-cols-2">
+        {missing && (
+          <p role="note" className="flex items-start gap-3 rounded-2xl border border-[#FFC94D]/30 bg-[#FFC94D]/10 px-4 py-3 text-sm font-medium leading-relaxed lg:col-span-2">
+            <span className="mt-0.5 shrink-0 text-[#FFC94D]">
+              <Icon as={TriangleAlert} />
+            </span>
+            {missing}
+          </p>
+        )}
         <Card pal={P.grape} title={`${t.explore.overview} · ${f.year(s.year)}`} className="lg:col-span-2">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Stat label={t.summary.posts} value={f.n(s.totals.all)} accent={P.grape.accent} />

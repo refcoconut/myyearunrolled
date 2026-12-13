@@ -32,6 +32,10 @@ export interface Sink {
   exception(err: Error, props: TelemetryProps): void;
   log(level: 'warn' | 'error', body: string, attrs: TelemetryProps): void;
   setContext(props: TelemetryProps): void;
+  /** Stops all sending, at once (Turn off). */
+  stop?(): void;
+  /** Sends again after stop (Turn on). */
+  resume?(): void;
 }
 
 // import.meta.env exists under Vite and Vitest; the Node stats script (npm run stats) has none.
@@ -77,7 +81,17 @@ export function setTelemetryOptOut(off: boolean) {
   } catch {
   }
   state.optedOut = off;
-  if (!off) startTelemetry();
+  if (off) {
+    // Nothing recorded before this goes out afterwards: what waits for the SDK is dropped, and
+    // the SDK itself stops.
+    queue.length = 0;
+    const s = sink;
+    if (s?.stop) safely(() => s.stop!());
+  } else {
+    const s = sink;
+    if (s?.resume) safely(() => s.resume!());
+    startTelemetry();
+  }
 }
 
 let sink: Sink | null = null;

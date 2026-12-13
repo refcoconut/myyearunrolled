@@ -39,7 +39,10 @@ export interface DatasetMeta {
   bio?: string;
   avatarPath?: string;
   mediaDir?: string;
+  /** X marked the archive as partial (manifest isPartialArchive). */
   partial?: boolean;
+  /** Kinds of data that are missing from what was opened or could not be read, so their numbers are short. */
+  incomplete?: string[];
   isDemo?: boolean;
   heShare?: number;
   has: { likes: boolean; grok: boolean; notes: boolean; network: boolean; blocks: boolean; searches: boolean };
@@ -142,6 +145,8 @@ export interface YearStats {
   prev: null | {
     year: number;
     all: number;
+    /** Posts that year from 1 January to the date this year's numbers end on (equal to all for a finished year). */
+    allSame: number;
     written: number;
     reply: number;
     repost: number;

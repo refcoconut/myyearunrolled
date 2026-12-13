@@ -70,6 +70,8 @@ export interface ArchiveLayout {
   dataDir: string;
   manifest: ManifestInfo;
   files: Record<DataKey, string[]>;
+  /** Kinds of data the manifest lists, with records in them, whose files are not in what was opened. */
+  missing: DataKey[];
   mediaPaths: string[];
   profileMediaPaths: string[];
 }
@@ -110,14 +112,23 @@ export async function locate(source: ArchiveSource): Promise<ArchiveLayout> {
   };
 
   const files = {} as Record<DataKey, string[]>;
+  const missing: DataKey[] = [];
   for (const key of Object.keys(MANIFEST_KEYS) as DataKey[]) {
     let found: string[] = [];
+    let listed: any[] = [];
     const types = manifestRaw?.dataTypes ?? {};
     for (const mk of MANIFEST_KEYS[key]) {
-      const list: any[] = types[mk]?.files ?? [];
-      found = list.map((f) => resolve(f.fileName)).filter((x): x is string => !!x);
-      if (found.length) break;
+      const list: any[] = Array.isArray(types[mk]?.files) ? types[mk].files : [];
+      if (list.length && !listed.length) listed = list;
+      found = list.map((f) => (typeof f?.fileName === 'string' ? resolve(f.fileName) : null)).filter((x): x is string => !!x);
+      if (found.length) {
+        listed = list;
+        break;
+      }
     }
+    // A file the manifest lists with records in it (count is a string, "0" for none) that is not
+    // here: the archive was only partly extracted or copied. Its numbers will be short.
+    if (listed.some((f) => typeof f?.fileName === 'string' && Number(f.count) !== 0 && !resolve(f.fileName))) missing.push(key);
     if (!found.length) {
       found = all.filter((p) => p.startsWith(dataDir) && !p.slice(dataDir.length).includes('/') && FALLBACK_NAMES[key].test(basename(p)));
     }
@@ -155,6 +166,7 @@ export async function locate(source: ArchiveSource): Promise<ArchiveLayout> {
       isPartialArchive: ai.isPartialArchive,
     },
     files,
+    missing,
     mediaPaths: collect(mediaDirName('tweetsMedia', ['tweets_media', 'tweet_media'])),
     profileMediaPaths: collect(mediaDirName('profileMedia', ['profile_media'])),
   };

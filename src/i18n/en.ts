@@ -99,6 +99,22 @@ export const en = {
     },
   },
 
+  incomplete: {
+    partial: 'X marked this archive as partial, so some numbers may be lower than they really are.',
+    missing: (parts: string) => `Part of your archive is missing or couldn’t be read (${parts}), so those numbers may be lower than they really are.`,
+    parts: {
+      posts: 'posts',
+      likes: 'likes',
+      profile: 'profile',
+      network: 'followers',
+      blocks: 'blocks and mutes',
+      grok: 'Grok chats',
+      notes: 'Community Notes',
+      searches: 'saved searches',
+      spaces: 'Spaces',
+    },
+  },
+
   crash: {
     title: 'Something broke on our side.',
     body: 'Reloading usually fixes it. Your archive was never uploaded, so nothing is lost.',
@@ -118,7 +134,7 @@ export const en = {
     privacyTitle: 'Your archive never leaves this tab',
     privacy: [
       'Your archive is never uploaded. All the math happens in your browser.',
-      'We never open your DMs, email, phone number or IP history.',
+      'We never open your DMs, phone number or IP history, and never use your email address.',
     ],
     noTelemetry: 'No analytics, no tracking, no servers.',
     telemetry: {
@@ -157,6 +173,7 @@ export const en = {
     ] as { q: string; a: string; guide?: boolean }[],
     errors: {
       NO_TWEETS: 'Couldn’t find any posts in there. Choose the unzipped archive folder (the one with “Your archive.html”) or the original .zip.',
+      EMPTY: 'Your archive opened, but there are no posts in it yet.',
       generic: 'Something went wrong while reading the archive.',
       updated: 'The site was updated just now, so the page reloaded. Please choose your archive again.',
     },
@@ -519,6 +536,7 @@ export const en = {
     word: 'Word of the year',
     persona: 'Persona',
     likes: 'Likes given',
+    sameDates: (date: string) => `Counts run from 1 January to ${date} in both years.`,
   },
 
   bookends: {

@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import { variant } from '../../i18n';
+import { incompleteNote } from '../../i18n/incomplete';
 import type { SlideCtx, SlideDef } from '../types';
 import { Count, Pop, Rise, Words } from '../../ui/Motion';
 import { Avatar, PostCard } from '../../ui/Post';
@@ -8,9 +9,11 @@ import { Sticker } from '../../ui/Shapes';
 import { MonthBars, RadialClock, SplitBar, YearBars, YearCalendar } from '../../ui/charts';
 import { Chip, Scroll, Slide, Small, firstName, fit, signedPct } from './kit';
 
-function Intro({ s, t, f, pal, seed, isCard }: SlideCtx) {
+function Intro({ s, t, f, lang, pal, seed, isCard }: SlideCtx) {
   const yearLabel = s.year === 'all' ? t.common.allTime : String(s.year);
   const name = firstName(s.meta.displayName, s.meta.handle);
+  // Said before any number, and only here: a shared card does not carry it.
+  const missing = isCard ? null : incompleteNote(s.meta, t, lang);
   return (
     <Slide center>
       <Pop rotate={-4}>
@@ -28,6 +31,11 @@ function Intro({ s, t, f, pal, seed, isCard }: SlideCtx) {
       {s.range.partial && (
         <Rise delay={1.4} className="mt-[1.5cqh] text-[3.4cqw] opacity-75">
           {t.intro.partial(f.day(s.range.endKey, true))}
+        </Rise>
+      )}
+      {missing && (
+        <Rise delay={1.6} className="mt-[1.5cqh] max-w-[84cqw] rounded-[3cqw] bg-white/10 px-[4cqw] py-[1.6cqh] text-[3.4cqw] font-medium leading-snug" as="p">
+          {missing}
         </Rise>
       )}
       {!isCard && (

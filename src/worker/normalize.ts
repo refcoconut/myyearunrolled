@@ -30,9 +30,10 @@ export function decodeEntities(s: string): string {
   return s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (m, e: string) => {
     const k = e.toLowerCase();
     if (ENTITY[k]) return ENTITY[k];
-    if (k.startsWith('#x')) return String.fromCodePoint(parseInt(k.slice(2), 16));
-    if (k.startsWith('#')) return String.fromCodePoint(parseInt(k.slice(1), 10));
-    return m;
+    if (!k.startsWith('#')) return m;
+    const cp = k.startsWith('#x') ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10);
+    // A number past the last Unicode character would throw: such text is left as it was written.
+    return Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
   });
 }
 
@@ -159,7 +160,11 @@ export function normalizePost(raw: any, accountId: string, mediaNames: Set<strin
   };
 }
 
-export function normalize(raw: RawArchive, onProgress?: (p: number) => void): Dataset {
+/**
+ * `onBadRecord` hears of each record that could not be read and was left out (which kind only,
+ * never its content), so one odd record never costs the rest of the archive.
+ */
+export function normalize(raw: RawArchive, onProgress?: (p: number) => void, onBadRecord?: (kind: 'post' | 'like') => void): Dataset {
   const account = raw.account?.[0]?.account ?? {};
   const accountId: string = raw.manifest.accountId ?? account.accountId ?? '';
   const handle: string = raw.manifest.userName ?? account.username ?? 'you';
@@ -175,7 +180,12 @@ export function normalize(raw: RawArchive, onProgress?: (p: number) => void): Da
     if (!list) return;
     const step = Math.max(1, Math.floor(list.length / 20));
     list.forEach((r, i) => {
-      const p = normalizePost(r, accountId, mediaNames, community);
+      let p: Post | null = null;
+      try {
+        p = normalizePost(r, accountId, mediaNames, community);
+      } catch {
+        onBadRecord?.('post');
+      }
       if (p && !seen.has(p.id)) {
         seen.add(p.id);
         posts.push(p);
@@ -187,12 +197,17 @@ export function normalize(raw: RawArchive, onProgress?: (p: number) => void): Da
   pushAll(raw.communityTweets, true);
   posts.sort((a, b) => a.ts - b.ts);
 
-  const likes: Like[] = (raw.likes ?? []).map((l: any) => {
-    const x = l?.like ?? l ?? {};
-    let text = decodeEntities(String(x.fullText ?? ''));
-    if (LIKE_BOILERPLATE.test(text)) text = '';
-    return { ts: snowflakeTs(x.tweetId), text };
-  });
+  const likes: Like[] = [];
+  for (const l of raw.likes ?? []) {
+    try {
+      const x = l?.like ?? l ?? {};
+      let text = decodeEntities(String(x.fullText ?? ''));
+      if (LIKE_BOILERPLATE.test(text)) text = '';
+      likes.push({ ts: snowflakeTs(x.tweetId), text });
+    } catch {
+      onBadRecord?.('like');
+    }
+  }
 
   const iso = (s: unknown) => {
     const t = Date.parse(String(s ?? ''));
@@ -216,7 +231,7 @@ export function normalize(raw: RawArchive, onProgress?: (p: number) => void): Da
     .map((x: any) => {
       const ts = iso(x?.createdAt);
       const end = iso(x?.endedAt);
-      const hosted = String(x?.creatorUserId ?? '') === accountId || (x?.hostUserIds ?? []).map(String).includes(accountId);
+      const hosted = String(x?.creatorUserId ?? '') === accountId || (Array.isArray(x?.hostUserIds) ? x.hostUserIds : []).map(String).includes(accountId);
       return { ts, hosted, durationMs: ts != null && end != null && end > ts ? end - ts : null };
     })
     .filter((x: { ts: number | null }): x is { ts: number; hosted: boolean; durationMs: number | null } => x.ts != null);

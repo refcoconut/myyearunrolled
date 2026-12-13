@@ -37,21 +37,23 @@ No archive at hand? **Try a sample archive** builds a synthetic one, in the lang
 
 The app only opens a whitelist of files: posts (`tweets.js`, `community-tweet.js`), likes, account creation date, profile (bio and avatar), followers / following, blocks / mutes, Grok chat messages you wrote, Community Notes and ratings, and handle changes.
 
-It never opens direct messages, email addresses, phone numbers, age info, IP logs or login history. A strict Content-Security-Policy in the production build blocks requests to any other origin, except the PostHog host when telemetry is set up.
+It never opens direct messages, phone numbers, age info, IP logs or login history. The account file, read for the creation date, also holds your email address; the app does not use it. A strict Content-Security-Policy in the production build blocks requests to any other origin, except the PostHog host when telemetry is set up.
 
 Some numbers come with caveats, which the app states:
 - Like and repost counts on your posts are as of the day the archive was made.
 - The archive has no date for when you liked something. The app uses the liked post's own date (decoded from its ID), so likes are shown as approximate (≈).
 - Followers, following, blocks and mutes have no dates, so they are shown as current totals.
-- A year that is still running is compared with the same dates of the year before (1 January to the day the archive was made), not with the whole year.
+- A year that is still running is compared with the same dates of the year before (1 January to the day the archive was made), not with the whole year. This holds for the post count on the total slide and for the post and like counts on the "then vs now" slide.
 - In the year the account was opened, days are counted from the day it was opened.
+- When files the archive lists are not in what you opened, a file cannot be read, or X marks the archive as partial, the first slide and the dashboard say which parts are missing, since their numbers will be short. A broken posts file is skipped like any other; an archive with no posts in it at all is not opened.
+- A single record that cannot be read is skipped, and the rest of its file is kept.
 
 ## Telemetry
 
 Optional, anonymous, and off unless a PostHog project key is set at build time. It is always off on the dev server.
 
 **What is sent**
-- Usage events, at most about a dozen per visit: `$pageview`, `archive_opened` (how it was opened: folder, zip, drop or sample, and how many seconds it took), `archive_failed` (how, and whether it had no posts or could not be read), `story_progress` (25, 50, 75%), `story_completed`, `story_exited` (at which slide id), `story_replayed`, `dashboard_opened`, `year_changed` (latest, earlier or all), `language_changed`, `timezone_changed` (not which zone), `card_shared` (which slide id, how: `native` share sheet, `download`, `copy_image`, `copy_link` or the network picked, and for a quiz whether the `question` or the `answer` was shared), `cards_saved`, `site_shared` (how, and from where: the `landing_header` button or the `landing` section), `reminder_added` (`ics` or `google`, the time picked: `morning`, `noon`, `evening` or `custom`, how many hours ahead, and from where: `landing_hero`, `landing_how` or `guide`).
+- Usage events, at most about a dozen per visit: `$pageview`, `archive_opened` (how it was opened: folder, zip, drop or sample, and how many seconds it took), `archive_failed` (how, and why: `no_posts` when no posts file was found, `empty` when the archive opened with no posts in it, `unreadable` or `error`), `story_progress` (25, 50, 75%), `story_completed`, `story_exited` (at which slide id), `story_replayed`, `dashboard_opened`, `year_changed` (latest, earlier or all), `language_changed`, `timezone_changed` (not which zone), `card_shared` (which slide id, how: `native` share sheet, `download`, `copy_image`, `copy_link` or the network picked, and for a quiz whether the `question` or the `answer` was shared), `cards_saved`, `site_shared` (how, and from where: the `landing_header` button or the `landing` section), `reminder_added` (`ics` or `google`, the time picked: `morning`, `noon`, `evening` or `custom`, how many hours ahead, and from where: `landing_hero`, `landing_how` or `guide`).
 - Error reports (`$exception`) with the error type, a scrubbed message and stack frames on the site's own scripts, plus the last few log lines.
 - Logs: `log.warn` and `log.error` go to PostHog Logs (for example, "archive file skipped: likes"). `log.debug` and `log.info` stay in the browser and only appear as context in the next error report.
 - With every event: the UI language, the browser's language code (`he`, `en`), the app version, browser, OS and device type (as PostHog reads them from the user agent), the referring site's domain, and the page address (without its query on events; the app's addresses never hold personal data).
@@ -65,7 +67,7 @@ Optional, anonymous, and off unless a PostHog project key is set at build time. 
 Error text is scrubbed before it leaves, because errors can quote their input (a JSON error quotes the text it failed on): quoted fragments, handles, long numbers and ids, emails, links, paths and text in non-Latin scripts are removed. See `src/telemetry/sanitize.ts` and its tests.
 
 **Who is counted**
-- A **Turn off** link on the first screen stops everything at once and is remembered (`unrolled.telemetry` in local storage, which holds only that choice).
+- A **Turn off** link on the first screen stops everything at once and is remembered (`unrolled.telemetry` in local storage, which holds only that choice). Events still waiting to be sent are dropped, not sent late.
 - A browser that sends Do Not Track or Global Privacy Control gets error reports only, no usage events.
 
 **Setting it up** (maintainers)

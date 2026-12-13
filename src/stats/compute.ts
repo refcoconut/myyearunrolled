@@ -78,6 +78,9 @@ const argmax = (arr: number[]): number | null => {
   return idx;
 };
 
+/** The smallest average (likes per post) a "×N the likes" comparison is made from. */
+export const MIN_RATIO_BASE = 1;
+
 function robustMean(values: number[], cap: number): number {
   if (!values.length) return 0;
   return values.reduce((s, v) => s + Math.min(v, cap), 0) / values.length;
@@ -349,6 +352,7 @@ export function computeYear(ds: Dataset, year: YearKey, tz: string, opts: Comput
     prev = {
       year: year - 1,
       all: ps.totals.all,
+      allSame: ps.totals.all, // set to the same dates below while this year is running
       written: ps.totals.written,
       reply: ps.totals.reply,
       repost: ps.totals.repost,
@@ -522,8 +526,14 @@ export function computeYear(ds: Dataset, year: YearKey, tz: string, opts: Comput
     const withM = broadcast.filter((p) => p.media.photo + p.media.video + p.media.gif > 0).map((p) => p.likes);
     const without = broadcast.filter((p) => p.media.photo + p.media.video + p.media.gif === 0).map((p) => p.likes);
     if (withM.length >= 8 && without.length >= 8) {
-      const r = robustMean(withM, cap) / (robustMean(without, cap) || 0.0001);
-      if (r >= 1.25 || r <= 0.8) insights.push({ type: 'mediaBoost', ratio: r });
+      // A ratio of two averages means something only when neither is close to zero: posts without
+      // media that average 0 likes would otherwise turn 3 likes into "×30,000".
+      const a = robustMean(withM, cap);
+      const b = robustMean(without, cap);
+      if (Math.min(a, b) >= MIN_RATIO_BASE) {
+        const r = a / b;
+        if (r >= 1.25 || r <= 0.8) insights.push({ type: 'mediaBoost', ratio: r });
+      }
     }
 
     const buckets: Record<'short' | 'medium' | 'long', number[]> = { short: [], medium: [], long: [] };
@@ -644,6 +654,7 @@ export function computeYear(ds: Dataset, year: YearKey, tz: string, opts: Comput
   if (prev) {
     prevSame = 0;
     allParts.forEach((p) => p.y === prev!.year && samePeriod(p) && prevSame!++);
+    prev.allSame = prevSame;
   }
 
   return {
