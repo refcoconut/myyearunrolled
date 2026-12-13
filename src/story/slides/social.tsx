@@ -35,18 +35,18 @@ import { Sticker } from '../../ui/Shapes';
 import { Icon } from '../../ui/Icon';
 import { Chip, OverlayContext, Scroll, Slide, Small, fit } from './kit';
 
-function QuizPeople({ s, t, pal, answered, answer, isCard }: SlideCtx) {
+function QuizPeople({ s, t, pal, answered, answer, isCard, cardVariant }: SlideCtx) {
   const [picked, setPicked] = useState<string | null>(null);
   const opts = s.quiz.people ?? [];
   const top = s.people[0]?.handle;
-  const reveal = answered || isCard;
+  const reveal = isCard ? cardVariant !== 'question' : answered;
   return (
     <Slide>
       <Rise className="kicker text-[3.6cqw]" style={{ color: pal.accent }}>
         {t.quizPeople.kicker}
       </Rise>
       <div className="display mt-[1.4cqh] text-[10cqw]">
-        <Words text={t.quizPeople.q} />
+        <Words text={isCard ? t.quizPeople.shareQ : t.quizPeople.q} />
       </div>
       <div className="mt-auto space-y-[2.2cqw]">
         {opts.map((h, i) => {
@@ -65,7 +65,7 @@ function QuizPeople({ s, t, pal, answered, answer, isCard }: SlideCtx) {
               }}
               className="flex w-full items-center justify-between rounded-[4cqw] border-0 px-[5cqw] py-[3.6cqw] text-start"
               style={{ background: bg, color }}
-              initial={{ opacity: 0, x: i % 2 ? 30 : -30 }}
+              initial={isCard ? false : { opacity: 0, x: i % 2 ? 30 : -30 }}
               animate={reveal && isPicked && !isTop ? { opacity: 1, x: [0, -10, 10, -6, 6, 0] } : { opacity: 1, x: 0, scale: reveal && isTop ? 1.04 : 1 }}
               transition={{ delay: reveal ? 0 : 0.4 + i * 0.12, type: 'spring', stiffness: 200, damping: 18 }}
             >
@@ -81,6 +81,11 @@ function QuizPeople({ s, t, pal, answered, answer, isCard }: SlideCtx) {
             <Rise className="display text-[7cqw]" style={{ color: picked === top ? pal.accent : pal.accent2 }}>
               {picked === top ? t.quizPeople.right : t.quizPeople.wrong(top ?? '')}
             </Rise>
+          )}
+          {isCard && (
+            <div className="display text-[7cqw]" style={{ color: pal.accent }}>
+              {reveal ? t.quizPeople.answer(top ?? '') : t.common.guess}
+            </div>
           )}
         </div>
       </div>
@@ -364,19 +369,19 @@ function Media({ s, t, f, pal, isCard }: SlideCtx) {
   );
 }
 
-function QuizPost({ s, t, f, pal, answered, answer, isCard }: SlideCtx) {
+function QuizPost({ s, t, f, pal, answered, answer, isCard, cardVariant }: SlideCtx) {
   const who = useContext(WhoContext);
   const [picked, setPicked] = useState<string | null>(null);
   const opts = s.quiz.posts ?? [];
   const topId = opts.slice().sort((a, b) => b.likes - a.likes)[0]?.id;
-  const reveal = answered || isCard;
+  const reveal = isCard ? cardVariant !== 'question' : answered;
   return (
     <Slide>
       <Rise className="kicker text-[3.6cqw]" style={{ color: pal.accent }}>
         {t.quizPost.kicker}
       </Rise>
       <div className="display mt-[1.2cqh] text-[9cqw]">
-        <Words text={t.quizPost.q} />
+        <Words text={isCard ? t.quizPost.shareQ : t.quizPost.q} />
       </div>
       <div className="mt-[3cqh] space-y-[2.4cqw]">
         {opts.map((p, i) => {
@@ -406,7 +411,7 @@ function QuizPost({ s, t, f, pal, answered, answer, isCard }: SlideCtx) {
                 color: reveal && isTop ? pal.bg : pal.ink,
                 outline: isPicked ? `0.6cqw solid ${pal.accent2}` : 'none',
               }}
-              initial={{ opacity: 0, y: 30 }}
+              initial={isCard ? false : { opacity: 0, y: 30 }}
               animate={{ opacity: reveal && !isTop ? 0.65 : 1, y: 0, scale: reveal && isTop ? 1.03 : 1 }}
               transition={{ delay: reveal ? 0 : 0.4 + i * 0.15, type: 'spring', stiffness: 180, damping: 18 }}
             >
@@ -442,6 +447,11 @@ function QuizPost({ s, t, f, pal, answered, answer, isCard }: SlideCtx) {
           <Rise className="display text-[7.4cqw]" style={{ color: picked === topId ? pal.accent : pal.accent2 }}>
             {picked === topId ? t.quizPost.right : t.quizPost.wrong}
           </Rise>
+        )}
+        {isCard && !reveal && (
+          <div className="display text-[7.4cqw]" style={{ color: pal.accent }}>
+            {t.common.guess}
+          </div>
         )}
       </div>
     </Slide>
@@ -535,7 +545,8 @@ function Likes({ s, t, f, pal }: SlideCtx) {
 }
 
 function Devices({ s, t, f, pal }: SlideCtx) {
-  const total = s.devices.reduce((a, d) => a + d.n, 0) || 1;
+  // Shares of every post: devices under 0.5% are left off the list, not out of the total.
+  const total = s.totals.all || 1;
   const top = s.devices[0];
   const name = (k: string) => t.devices.names[k] ?? k;
   return (
@@ -736,7 +747,7 @@ function Insights({ s, t, f, pal }: SlideCtx) {
 }
 
 export const SOCIAL_SLIDES: SlideDef[] = [
-  { id: 'quiz-people', palette: 'electric', duration: 3500, interactive: true, enabled: (s) => !!s.quiz.people, render: (c) => <QuizPeople {...c} /> },
+  { id: 'quiz-people', palette: 'electric', duration: 3500, interactive: true, quiz: true, enabled: (s) => !!s.quiz.people, render: (c) => <QuizPeople {...c} /> },
   { id: 'people', palette: 'plum', duration: 8500, card: true, enabled: (s) => s.people.length >= 3, render: (c) => <People {...c} /> },
   { id: 'word', palette: 'mint', duration: 8500, card: true, enabled: (s) => !!s.words.wordOfYear && (s.words.top[0]?.n ?? 0) >= 3, render: (c) => <WordOfYear {...c} /> },
   { id: 'twelve', palette: 'grape', duration: 9000, card: true, enabled: (s) => s.year !== 'all' && s.words.monthly.filter(Boolean).length >= 6, render: (c) => <Twelve {...c} /> },
@@ -750,7 +761,7 @@ export const SOCIAL_SLIDES: SlideDef[] = [
     enabled: (s) => s.media.photo + s.media.video + s.media.gif + s.media.spaces.hosted + s.media.spaces.joined + s.media.broadcasts > 0,
     render: (c) => <Media {...c} />,
   },
-  { id: 'quiz-post', palette: 'navy', duration: 4000, interactive: true, enabled: (s) => !!s.quiz.posts && s.quiz.posts.length >= 3, render: (c) => <QuizPost {...c} /> },
+  { id: 'quiz-post', palette: 'navy', duration: 4000, interactive: true, quiz: true, enabled: (s) => !!s.quiz.posts && s.quiz.posts.length >= 3, render: (c) => <QuizPost {...c} /> },
   { id: 'reach', palette: 'hot', duration: 8500, card: true, enabled: (s) => s.reach.likes > 0, render: (c) => <Reach {...c} /> },
   { id: 'likes', palette: 'butter', duration: 8000, card: true, enabled: (s) => !!s.likesGiven && s.likesGiven.count > 0, render: (c) => <Likes {...c} /> },
   { id: 'devices', palette: 'forest', duration: 7000, card: true, enabled: (s) => s.devices.length > 0 && s.totals.all >= 10, render: (c) => <Devices {...c} /> },

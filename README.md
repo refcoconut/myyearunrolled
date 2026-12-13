@@ -17,12 +17,14 @@ Hebrew (RTL) and English, chosen from the browser language, with a toggle.
    - **Open the zip** (any browser). Only the few files the app needs are read from it, so multi-GB zips are fine.
    - **Drag the folder or zip** anywhere on the page.
 
-The story opens on the year the archive was generated. The end of the story, and the dashboard, let you switch to any earlier year or to "All time", and change the time zone.
+The story opens on the year the archive was generated, or on the year before when the archive is from January or February, so a fresh archive does not unroll a few weeks. The end of the story, and the dashboard, let you switch to any earlier year or to "All time", and change the time zone.
 
 Every card has a **Share** button. It opens a sheet with the card and these options:
 - **Share image**: the device's share sheet, on phones and some computers. This is how the card itself reaches Instagram, WhatsApp or the X app.
 - **Download** and **Copy image**.
 - **Post links** for X, WhatsApp, Telegram, Facebook, Threads, Bluesky, Reddit and email. Networks take only text and a link from a website. So on a computer, picking a network also copies the image, ready to paste into the post.
+
+The quizzes (busiest month, top person, most liked post) can be shared too, as **the question** (the options, without the answer, for friends to guess) or **the answer**. They are not part of "save all cards".
 
 The first screen and the guide page also have a **Share Unrolled** section, with the same links and a short message about the site.
 
@@ -38,13 +40,15 @@ Some numbers come with caveats, which the app states:
 - Like and repost counts on your posts are as of the day the archive was made.
 - The archive has no date for when you liked something. The app uses the liked post's own date (decoded from its ID), so likes are shown as approximate (≈).
 - Followers, following, blocks and mutes have no dates, so they are shown as current totals.
+- A year that is still running is compared with the same dates of the year before (1 January to the day the archive was made), not with the whole year.
+- In the year the account was opened, days are counted from the day it was opened.
 
 ## Telemetry
 
 Optional, anonymous, and off unless a PostHog project key is set at build time. It is always off on the dev server.
 
 **What is sent**
-- Usage events, at most about a dozen per visit: `$pageview`, `archive_opened` (how it was opened: folder, zip, drop or sample, and how many seconds it took), `archive_failed` (how, and whether it had no posts or could not be read), `story_progress` (25, 50, 75%), `story_completed`, `story_exited` (at which slide id), `story_replayed`, `dashboard_opened`, `year_changed` (latest, earlier or all), `language_changed`, `timezone_changed` (not which zone), `card_shared` (which slide id, and how: `native` share sheet, `download`, `copy_image`, `copy_link` or the network picked), `cards_saved`, `site_shared` (how, and from where: the `landing_header` button or the `landing` section).
+- Usage events, at most about a dozen per visit: `$pageview`, `archive_opened` (how it was opened: folder, zip, drop or sample, and how many seconds it took), `archive_failed` (how, and whether it had no posts or could not be read), `story_progress` (25, 50, 75%), `story_completed`, `story_exited` (at which slide id), `story_replayed`, `dashboard_opened`, `year_changed` (latest, earlier or all), `language_changed`, `timezone_changed` (not which zone), `card_shared` (which slide id, how: `native` share sheet, `download`, `copy_image`, `copy_link` or the network picked, and for a quiz whether the `question` or the `answer` was shared), `cards_saved`, `site_shared` (how, and from where: the `landing_header` button or the `landing` section).
 - Error reports (`$exception`) with the error type, a scrubbed message and stack frames on the site's own scripts, plus the last few log lines.
 - Logs: `log.warn` and `log.error` go to PostHog Logs (for example, "archive file skipped: likes"). `log.debug` and `log.info` stay in the browser and only appear as context in the next error report.
 - With every event: the UI language, the browser's language code (`he`, `en`), the app version, browser, OS and device type (as PostHog reads them from the user agent), the referring site's domain, and the page address (without its query on events; the app's addresses never hold personal data).

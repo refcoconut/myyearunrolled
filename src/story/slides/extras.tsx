@@ -23,7 +23,13 @@ function Grok({ s, t, f, pal }: SlideCtx) {
       </Rise>
       {growth != null && Math.abs(growth) >= 5 && (
         <Rise delay={1} className="mt-[2cqh] text-[5cqw] font-bold">
-          {growth > 0 ? t.grok.up(f.pct(growth)) : t.grok.down(f.pct(-growth))}
+          {s.range.partial
+            ? growth > 0
+              ? t.grok.upSoFar(f.pct(growth))
+              : t.grok.downSoFar(f.pct(-growth))
+            : growth > 0
+              ? t.grok.up(f.pct(growth))
+              : t.grok.down(f.pct(-growth))}
         </Rise>
       )}
       {g.peakMonth != null && (
@@ -181,7 +187,7 @@ function Bookends({ s, t, f, pal }: SlideCtx) {
 function Searches({ s, t, f, pal }: SlideCtx) {
   const sr = s.searches!;
   const list = s.year === 'all' ? sr.all : sr.inYear;
-  const earlier = s.year === 'all' ? [] : sr.all.filter((x) => !sr.inYear.includes(x));
+  const earlier = s.year === 'all' ? [] : sr.earlier;
   return (
     <Slide>
       <Rise className="kicker flex items-center gap-[1.6cqw] text-[4.4cqw] opacity-85">

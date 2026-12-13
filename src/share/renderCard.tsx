@@ -4,7 +4,7 @@ import { MediaContext, WhoContext, type Who } from '../ui/Post';
 import { StaticContext } from '../ui/Motion';
 import { ShapeField } from '../ui/Shapes';
 import { PALETTES } from '../ui/theme';
-import type { SlideDef } from '../story/types';
+import type { CardVariant, SlideDef } from '../story/types';
 import type { YearStats } from '../stats/types';
 import { SITE_HOST } from '../site';
 import { download } from './files';
@@ -20,7 +20,7 @@ export interface CardEnv {
   seed: string;
 }
 
-function CardFrame({ def, env }: { def: SlideDef; env: CardEnv }) {
+function CardFrame({ def, env, variant }: { def: SlideDef; env: CardEnv; variant?: CardVariant }) {
   const pal = PALETTES[def.palette];
   const { t, f } = env.i18n;
   return (
@@ -30,7 +30,8 @@ function CardFrame({ def, env }: { def: SlideDef; env: CardEnv }) {
       lang={env.i18n.lang}
       style={{ width: W, height: H, background: pal.bg, color: pal.ink, fontFamily: 'var(--font-sans)' }}
     >
-      <ShapeField seed={def.id.length * 13 + 5} pal={pal} dim={def.id === 'summary'} />
+      {/* Faded behind a quiz, as in the story, so the shapes never hide its words. */}
+      <ShapeField seed={def.id.length * 13 + 5} pal={pal} dim={def.id === 'summary' || !!def.interactive} />
       <div className="absolute inset-0 z-[2]">
         {def.render({
           s: env.stats,
@@ -42,6 +43,7 @@ function CardFrame({ def, env }: { def: SlideDef; env: CardEnv }) {
           answer: () => {},
           seed: env.seed,
           isCard: true,
+          cardVariant: variant,
         })}
       </div>
       <div className="absolute inset-x-0 top-0 z-[3] flex items-center justify-between px-[6cqw] pt-[4.4cqw] text-[3cqw] font-black" style={{ color: pal.ink }}>
@@ -74,7 +76,8 @@ async function settle(host: HTMLElement) {
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 }
 
-export async function renderCard(def: SlideDef, env: CardEnv): Promise<Blob> {
+/** The card as a 1080×1920 PNG. For a quiz, `variant` picks the question or the answer (the default). */
+export async function renderCard(def: SlideDef, env: CardEnv, variant?: CardVariant): Promise<Blob> {
   const host = document.createElement('div');
   host.style.cssText = `position:fixed;left:-${W * 3}px;top:0;width:${W}px;height:${H}px;pointer-events:none;z-index:-1;`;
   document.body.appendChild(host);
@@ -84,7 +87,7 @@ export async function renderCard(def: SlideDef, env: CardEnv): Promise<Blob> {
       <I18nContext.Provider value={env.i18n}>
         <MediaContext.Provider value={env.media}>
           <WhoContext.Provider value={env.who}>
-            <CardFrame def={def} env={env} />
+            <CardFrame def={def} env={env} variant={variant} />
           </WhoContext.Provider>
         </MediaContext.Provider>
       </I18nContext.Provider>
@@ -104,9 +107,9 @@ export async function renderCard(def: SlideDef, env: CardEnv): Promise<Blob> {
   }
 }
 
-export function cardName(def: SlideDef, stats: YearStats, i?: number): string {
+export function cardName(def: SlideDef, stats: YearStats, i?: number, variant?: CardVariant): string {
   const n = i != null ? `${String(i + 1).padStart(2, '0')}-` : '';
-  return `unrolled-${stats.year}-${n}${def.id}.png`;
+  return `unrolled-${stats.year}-${n}${def.id}${variant ? `-${variant}` : ''}.png`;
 }
 
 export async function saveAllCards(

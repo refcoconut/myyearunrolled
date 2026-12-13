@@ -44,14 +44,14 @@ export function tokenize(text: string, extraStop?: Set<string>): string[] {
   const clean = text.replace(URL_RE, ' ').replace(MENTION_RE, ' ').replace(HASHTAG_RE, ' ');
   const out: string[] = [];
   for (const m of clean.matchAll(TOKEN_RE)) {
-    let w = m[0].toLowerCase().replace(/^['’"-]+|['’"״׳-]+$/g, '');
+    // Phones type ’ for ', so fold it before the stopword check ("don’t" is "don't").
+    const w = m[0].toLowerCase().replace(/’/g, "'").replace(/^['"-]+|['"״׳-]+$/g, '');
     if (!w) continue;
     const heb = HEB.test(w);
     if (heb ? w.length < 2 : w.length < 3) continue;
     if (/^(.)\1+$/.test(w)) continue;
     if (/^ח+[חה]*$/.test(w)) continue;
     if (STOP.has(w) || extraStop?.has(w)) continue;
-    w = w.replace(/’/g, "'");
     out.push(w);
   }
   return out;
@@ -64,6 +64,12 @@ export function countWords(texts: Iterable<string>, extraStop?: Set<string>): Ma
 }
 
 const FOLD_PREFIX = /^[והבש]/;
+
+/** Whether `token` is `word` with one or two Hebrew prefix letters (ו ה ב ש), the same folding the counts use. */
+export function isPrefixed(token: string, word: string): boolean {
+  if (token.length <= word.length || !token.endsWith(word) || !HEB.test(word)) return false;
+  return /^[והבש]{1,2}$/.test(token.slice(0, token.length - word.length));
+}
 
 export function prefixMapping(counts: Map<string, number>): Map<string, string | null> {
   const mapping = new Map<string, string | null>();

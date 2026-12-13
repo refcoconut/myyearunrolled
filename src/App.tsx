@@ -386,7 +386,17 @@ export function App() {
               onClose={() => setSharing(null)}
               from="story"
               pal={sharing ? PALETTES[sharing.palette] : undefined}
-              card={sharing ? { id: sharing.id, render: () => viewer.renderCard(sharing, env()), filename: viewer.cardName(sharing, stats), year: stats.year } : undefined}
+              card={
+                sharing
+                  ? {
+                      id: sharing.id,
+                      variants: !!sharing.quiz,
+                      render: (variant) => viewer.renderCard(sharing, env(), variant),
+                      filename: (variant) => viewer.cardName(sharing, stats, undefined, variant),
+                      year: stats.year,
+                    }
+                  : undefined
+              }
             />
           )}
           <AnimatePresence>

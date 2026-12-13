@@ -161,6 +161,7 @@ export const en = {
     soFar: (date: string) => `through ${date}`,
     tapToContinue: 'Tap to continue',
     share: 'Share',
+    guess: 'What’s your guess?',
     scrollMore: 'Scroll for more',
     saveAll: 'Save all cards',
     savingCards: 'Saving cards…',
@@ -192,6 +193,8 @@ export const en = {
       title: 'Share this card',
       text: (year: number | 'all') => (year === 'all' ? 'All my years on X, unrolled. See yours:' : `My ${year} on X, unrolled. See yours:`),
       subject: (year: number | 'all') => (year === 'all' ? 'All my years on X, unrolled' : `My ${year} on X, unrolled`),
+      questionText: (year: number | 'all') => (year === 'all' ? 'Guess: a pop quiz about my years on X. Make your own here:' : `Guess: a pop quiz from my ${year} on X. Make your own here:`),
+      variants: { label: 'What to share', question: 'The question', answer: 'The answer' },
       preparing: 'Preparing the image…',
       failed: 'The image could not be made. Try again.',
       imageAlt: 'The card you are sharing',
@@ -225,6 +228,10 @@ export const en = {
     up: (pct: string, prev: string) => `${pct} more than ${prev}. You had a lot to say.`,
     down: (pct: string, prev: string) => `${pct} less than ${prev}. Less noise, more signal.`,
     flat: (prev: string) => `Almost exactly like ${prev}. Remarkably consistent.`,
+    // The year is still running: compared with the same dates last year.
+    upSoFar: (pct: string, prev: string) => `${pct} more than ${prev} by this date. You had a lot to say.`,
+    downSoFar: (pct: string, prev: string) => `${pct} less than ${prev} by this date. Less noise, more signal.`,
+    flatSoFar: (prev: string) => `Almost exactly like ${prev} by this date. Remarkably consistent.`,
     perDay: (n: string) => `That’s ${n} a day, every day.`,
     rank1: 'Your most active year ever.',
     rank: (r: string, of: string) => `Your #${r} most active year out of ${of}.`,
@@ -242,6 +249,7 @@ export const en = {
   quizMonth: {
     kicker: 'Pop quiz',
     q: 'Which month did you post the most?',
+    shareQ: 'Which month did I post the most?',
     hint: 'Tap a month',
     right: 'Nailed it. You know yourself.',
     wrong: (m: string) => `Close, but it was ${m}.`,
@@ -281,8 +289,10 @@ export const en = {
   quizPeople: {
     kicker: 'Pop quiz',
     q: 'Who did you interact with the most?',
+    shareQ: 'Who did I interact with the most?',
     right: 'Obviously. Of course you knew.',
     wrong: (h: string) => `Nope, it was @${h}.`,
+    answer: (h: string) => `It was @${h}.`,
   },
 
   people: {
@@ -366,6 +376,7 @@ export const en = {
   quizPost: {
     kicker: 'Pop quiz',
     q: 'Which of these got the most likes?',
+    shareQ: 'Which of my posts got the most likes?',
     right: 'Correct! Your audience has taste.',
     wrong: 'Plot twist.',
   },
@@ -444,6 +455,8 @@ export const en = {
     count: 'questions asked',
     up: (pct: string) => `${pct} more than last year. Curiosity: up.`,
     down: (pct: string) => `${pct} less than last year.`,
+    upSoFar: (pct: string) => `${pct} more than last year by this date. Curiosity: up.`,
+    downSoFar: (pct: string) => `${pct} less than last year by this date.`,
     peak: (m: string) => `Most curious in ${m}.`,
   },
 

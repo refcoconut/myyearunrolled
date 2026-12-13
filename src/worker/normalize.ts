@@ -126,9 +126,11 @@ export function normalizePost(raw: any, accountId: string, mediaNames: Set<strin
 
   const mentions: string[] = [];
   if (kind !== 'repost') {
+    // Handles left in the text after the reply prefix was cut, matched whole: @dan is not in "@danielle".
+    const inText = new Set([...text.matchAll(/@([A-Za-z0-9_]{1,15})(?![A-Za-z0-9_])/g)].map((x) => x[1].toLowerCase()));
     for (const m of ent.user_mentions ?? []) {
       if (!m?.screen_name || m.id_str === accountId) continue;
-      if (text.toLowerCase().includes('@' + String(m.screen_name).toLowerCase())) mentions.push(m.screen_name);
+      if (inText.has(String(m.screen_name).toLowerCase())) mentions.push(m.screen_name);
     }
   }
   const hashtags = kind === 'repost' ? [] : (ent.hashtags ?? []).map((h: any) => String(h.text ?? '')).filter(Boolean);

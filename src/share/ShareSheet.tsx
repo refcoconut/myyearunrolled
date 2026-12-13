@@ -13,6 +13,7 @@ import { Icon } from '../ui/Icon';
 import { PALETTES, type Palette } from '../ui/theme';
 import { canCopyImage, canShareFile, copyImage, download, isTouchDevice } from './files';
 import { NETWORKS, TAKES_PASTED_IMAGE, shareUrl, type NetworkId, type ShareMessage } from './networks';
+import type { CardVariant } from '../story/types';
 
 const LOGOS: Record<NetworkId, SimpleIcon | null> = {
   x: siX,
@@ -72,8 +73,10 @@ function siteMessage(t: ReturnType<typeof useI18n>['t'], lang: 'en' | 'he'): Sha
 export interface CardShare {
   /** The slide id; a new id renders a new image. */
   id: string;
-  render: () => Promise<Blob>;
-  filename: string;
+  /** A quiz: offer the question (for friends to guess) or the answer. */
+  variants?: boolean;
+  render: (variant?: CardVariant) => Promise<Blob>;
+  filename: (variant?: CardVariant) => string;
   year: number | 'all';
 }
 
@@ -95,6 +98,7 @@ export function ShareSheet({ open, onClose, card, from, pal = PALETTES.grape }: 
   const [preview, setPreview] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [done, setDone] = useState<'link' | 'image' | null>(null);
+  const [variant, setVariant] = useState<CardVariant>('question');
   const touch = useMemo(isTouchDevice, []);
   const copyOk = useMemo(canCopyImage, []);
 
@@ -106,24 +110,53 @@ export function ShareSheet({ open, onClose, card, from, pal = PALETTES.grape }: 
     if (open) setDone(null);
   }, [open]);
 
-  // Render the card once per opening. The renderer is read through a ref so a new function
-  // from a re-render does not start a new image.
+  // Each image is rendered once per opening (a quiz has two), and kept while the sheet is open,
+  // so switching between the question and the answer is instant. The renderer is read through
+  // a ref so a new function from a re-render does not start a new image.
   const render = useRef(card?.render);
   render.current = card?.render;
   const cardId = card?.id;
+  const which = card?.variants ? variant : undefined;
+  const images = useRef(new Map<string, { blob: Blob; url: string }>());
+  const opening = useRef(0);
+  useEffect(() => {
+    if (!open) return;
+    opening.current++;
+    const kept = images.current;
+    return () => {
+      // Drop the preview with its URL, or the next opening shows a revoked image for a frame.
+      setPreview(null);
+      setBlob(null);
+      for (const im of kept.values()) URL.revokeObjectURL(im.url);
+      kept.clear();
+      // The next quiz opens on its question again.
+      setVariant('question');
+    };
+  }, [open, cardId]);
   useEffect(() => {
     if (!open || !cardId || !render.current) return;
+    const key = which ?? 'card';
+    const hit = images.current.get(key);
+    setFailed(false);
+    if (hit) {
+      setBlob(hit.blob);
+      setPreview(hit.url);
+      return;
+    }
     let live = true;
-    let url: string | null = null;
+    const at = opening.current;
     setBlob(null);
     setPreview(null);
-    setFailed(false);
-    render.current().then(
+    render.current(which).then(
       (b) => {
-        if (!live) return;
-        url = URL.createObjectURL(b);
-        setBlob(b);
-        setPreview(url);
+        // An image that arrives after the sheet closed, or for another card, is not kept.
+        if (at !== opening.current) return;
+        const url = URL.createObjectURL(b);
+        images.current.set(key, { blob: b, url });
+        if (live) {
+          setBlob(b);
+          setPreview(url);
+        }
       },
       (e) => {
         if (!live) return;
@@ -133,23 +166,23 @@ export function ShareSheet({ open, onClose, card, from, pal = PALETTES.grape }: 
     );
     return () => {
       live = false;
-      if (url) URL.revokeObjectURL(url);
     };
-  }, [open, cardId]);
+  }, [open, cardId, which]);
 
   const message: ShareMessage = card
     ? {
-        text: s.card.text(card.year),
+        text: which === 'question' ? s.card.questionText(card.year) : s.card.text(card.year),
         subject: s.card.subject(card.year),
         url: homeUrl(lang),
       }
     : siteMessage(t, lang);
-  const file = useMemo(() => (blob && card ? new File([blob], card.filename, { type: 'image/png' }) : null), [blob, card?.filename]);
+  const filename = card?.filename(which) ?? '';
+  const file = useMemo(() => (blob && filename ? new File([blob], filename, { type: 'image/png' }) : null), [blob, filename]);
   const shareFileOk = !!file && canShareFile(file);
   const shareTextOk = !card && typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   // Counted with a beacon: the page may go to the background right after (a share sheet, an app).
-  const report = (via: string) => (card ? track('card_shared', { slide: card.id, via }, { beacon: true }) : track('site_shared', { via, from }, { beacon: true }));
+  const report = (via: string) => (card ? track('card_shared', { slide: card.id, via, variant: which }, { beacon: true }) : track('site_shared', { via, from }, { beacon: true }));
   const flash = (what: 'link' | 'image') => {
     setDone(what);
     setTimeout(() => setDone((d) => (d === what ? null : d)), 2500);
@@ -219,6 +252,22 @@ export function ShareSheet({ open, onClose, card, from, pal = PALETTES.grape }: 
             </button>
           </div>
 
+          {card?.variants && (
+            <div role="radiogroup" aria-label={s.card.variants.label} className="mb-4 flex gap-1 rounded-full p-1" style={soft}>
+              {(['question', 'answer'] as const).map((v) => (
+                <button
+                  key={v}
+                  role="radio"
+                  aria-checked={variant === v}
+                  onClick={() => setVariant(v)}
+                  className="min-h-10 flex-1 rounded-full border-0 text-[15px] font-black transition-colors"
+                  style={variant === v ? { background: pal.accent, color: pal.bg } : { background: 'transparent', color: pal.ink }}
+                >
+                  {s.card.variants[v]}
+                </button>
+              ))}
+            </div>
+          )}
           {card ? (
             <div className="mb-4 flex justify-center">
               <div className="relative grid aspect-[9/16] h-[min(34dvh,300px)] place-items-center overflow-hidden rounded-2xl" style={soft}>
@@ -257,7 +306,7 @@ export function ShareSheet({ open, onClose, card, from, pal = PALETTES.grape }: 
                 className={action}
                 style={shareFileOk ? soft : { background: pal.accent, color: pal.bg }}
                 disabled={!blob}
-                onClick={() => blob && (download(blob, card.filename), report('download'))}
+                onClick={() => blob && (download(blob, filename), report('download'))}
               >
                 <Icon as={Download} /> {s.card.download}
               </button>

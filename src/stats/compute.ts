@@ -12,7 +12,7 @@ import type {
   YearStats,
 } from './types';
 import { dayKey, dayNumber, dayOfYear, daysInYear, keyFromDayNumber, zoner, type ZonedParts } from './time';
-import { applyMapping, countWords, emojisOf, prefixMapping, topN, tokenize, wordCount } from './text';
+import { applyMapping, countWords, emojisOf, isPrefixed, prefixMapping, topN, tokenize, wordCount } from './text';
 import { computePersona } from './persona';
 import { domainOf, siteOf, type SiteCat } from './sites';
 import { OCT7_RANGE, inSkip, type SkipRange } from './skip';
@@ -97,9 +97,11 @@ export function availableYears(ds: Dataset, tz: string): number[] {
 
 export function defaultYear(ds: Dataset, tz: string): number {
   const years = availableYears(ds, tz);
-  const genYear = zoner(tz)(ds.meta.generatedAt).y;
-  if (years.includes(genYear)) return genYear;
-  return years[years.length - 1] ?? genYear;
+  const gen = zoner(tz)(ds.meta.generatedAt);
+  // Downloaded in January or February: the year that just ended is the one to unroll, not a few weeks of the new one.
+  if (gen.m <= 1 && years.includes(gen.y - 1)) return gen.y - 1;
+  if (years.includes(gen.y)) return gen.y;
+  return years[years.length - 1] ?? gen.y;
 }
 
 export function computeYear(ds: Dataset, year: YearKey, tz: string, opts: ComputeOptions = {}): YearStats {
@@ -135,6 +137,23 @@ export function computeYear(ds: Dataset, year: YearKey, tz: string, opts: Comput
   }
   const posts = idx.map((i) => ds.posts[i]);
   const parts = idx.map((i) => allParts[i]);
+  // In the year the account was opened, the days before it are not "days you could have posted":
+  // start the range there (or at the first post, should the data disagree).
+  if (year !== 'all' && ds.meta.createdAt != null) {
+    const created = z(ds.meta.createdAt);
+    if (created.y === year) {
+      const firstKey = parts[0]?.key;
+      startKey = firstKey && firstKey < created.key ? firstKey : created.key;
+      days = Math.max(1, dayNumber(endKey) - dayNumber(startKey) + 1);
+    }
+  }
+  // While this year is still running, compare it with the same stretch of the year before (1 Jan to the same date).
+  const samePeriod = (p: ZonedParts) => !partial || p.m < gen.m || (p.m === gen.m && p.d <= gen.d);
+  const inPrev = (ts: number | null) => {
+    if (ts == null || typeof year !== 'number') return false;
+    const p = z(ts);
+    return p.y === year - 1 && samePeriod(p);
+  };
   const inRange = (ts: number | null) => {
     if (ts == null) return false;
     if (year === 'all') return true;
@@ -280,6 +299,7 @@ export function computeYear(ds: Dataset, year: YearKey, tz: string, opts: Comput
   let heWords = 0;
   let enWords = 0;
   let chars = 0;
+  let withText = 0;
   const langs = new Set<string>();
   const emojiMap = new Map<string, number>();
   const tagMap = new Map<string, { display: string; n: number }>();
@@ -288,6 +308,7 @@ export function computeYear(ds: Dataset, year: YearKey, tz: string, opts: Comput
     totalWords += wc;
     const len = cpLen(p.text);
     chars += len;
+    if (len) withText++;
     const lang = p.lang === 'iw' ? 'he' : p.lang;
     if (lang === 'he') heWords += wc;
     else if (lang === 'en') enWords += wc;
@@ -420,16 +441,16 @@ export function computeYear(ds: Dataset, year: YearKey, tz: string, opts: Comput
 
   let likesGiven: YearStats['likesGiven'] = null;
   if (ds.meta.has.likes) {
-    const liked = ds.likes.filter((l) => inRange(l.ts));
+    const liked = year === 'all' ? ds.likes : ds.likes.filter((l) => inRange(l.ts));
     let prevCount: number | null = null;
-    if (typeof year === 'number' && years.includes(year - 1)) prevCount = ds.likes.filter((l) => l.ts != null && z(l.ts).y === year - 1).length;
+    if (typeof year === 'number' && years.includes(year - 1)) prevCount = ds.likes.filter((l) => inPrev(l.ts)).length;
     likesGiven = {
       count: liked.length,
       prev: prevCount,
       perPost: totals.written ? liked.length / totals.written : null,
       topWords: opts.light
         ? []
-        : topN(countWords(liked.filter((l) => !skip || !inSkip(z(l.ts!).key, skip)).map((l) => l.text), extraStop), 8, 3),
+        : topN(countWords(liked.filter((l) => !skip || l.ts == null || !inSkip(z(l.ts).key, skip)).map((l) => l.text), extraStop), 8, 3),
     };
   }
 
@@ -442,11 +463,12 @@ export function computeYear(ds: Dataset, year: YearKey, tz: string, opts: Comput
     let total = 0;
     for (const p of shownWritten) {
       if (!p.links?.length) continue;
-      linkPosts++;
+      let counted = false;
       for (const url of p.links) {
         const d = domainOf(url);
         if (!d) continue;
         total++;
+        counted = true;
         const site = siteOf(d);
         const cur = siteMap.get(site.key);
         if (cur) cur.n++;
@@ -454,6 +476,7 @@ export function computeYear(ds: Dataset, year: YearKey, tz: string, opts: Comput
         urlMap.set(url, (urlMap.get(url) ?? 0) + 1);
         catMap.set(site.cat, (catMap.get(site.cat) ?? 0) + 1);
       }
+      if (counted) linkPosts++;
     }
     if (total) {
       const [topUrl, topUrlN] = [...urlMap.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
@@ -544,13 +567,17 @@ export function computeYear(ds: Dataset, year: YearKey, tz: string, opts: Comput
       count++;
       gm[z(ts).m]++;
     }
-    const prevG = typeof year === 'number' ? ds.grok.filter((ts) => z(ts).y === year - 1).length : null;
+    const prevG = typeof year === 'number' ? ds.grok.filter(inPrev).length : null;
     grok = count ? { count, prev: prevG, months: gm, peakMonth: argmax(gm) } : null;
   }
 
   let searches: YearStats['searches'] = null;
   if (ds.savedSearches.length) {
-    searches = { inYear: ds.savedSearches.filter((x) => x.ts != null && inRange(x.ts)), all: ds.savedSearches };
+    searches = {
+      inYear: ds.savedSearches.filter((x) => x.ts != null && inRange(x.ts)),
+      earlier: typeof year === 'number' ? ds.savedSearches.filter((x) => x.ts != null && z(x.ts).y < year) : [],
+      all: ds.savedSearches,
+    };
   }
 
   let notes: YearStats['notes'] = null;
@@ -610,11 +637,14 @@ export function computeYear(ds: Dataset, year: YearKey, tz: string, opts: Comput
     }
   }
 
-  const rankSorted = perYear.slice().sort((a, b) => b.n - a.n);
-  const yearRank =
-    typeof year === 'number' && perYear.length >= 2
-      ? { rank: rankSorted.findIndex((r) => r.year === year) + 1, of: perYear.length }
-      : null;
+  // Ties share a rank: two years with the same count are both "#1".
+  const yearRank = typeof year === 'number' && perYear.length >= 2 ? { rank: perYear.filter((r) => r.n > totals.all).length + 1, of: perYear.length } : null;
+
+  let prevSame: number | null = null;
+  if (prev) {
+    prevSame = 0;
+    allParts.forEach((p) => p.y === prev!.year && samePeriod(p) && prevSame!++);
+  }
 
   return {
     year,
@@ -624,7 +654,7 @@ export function computeYear(ds: Dataset, year: YearKey, tz: string, opts: Comput
     range: { startKey, endKey, days, partial, endTs },
     totals,
     prev,
-    changePct: prev && prev.all >= 5 ? ((totals.all - prev.all) / prev.all) * 100 : null,
+    changePct: prevSame != null && prevSame >= 5 ? ((totals.all - prevSame) / prevSame) * 100 : null,
     yearRank,
     perYear,
     activeDays: dayCounts.size,
@@ -651,7 +681,7 @@ export function computeYear(ds: Dataset, year: YearKey, tz: string, opts: Comput
       rising,
       monthly,
       total: totalWords,
-      avgChars: written.length ? chars / written.length : 0,
+      avgChars: withText ? chars / withText : 0,
       longest: shownWritten
         .map((p) => ({ p, len: cpLen(p.text) }))
         .sort((a, b) => b.len - a.len || a.p.ts - b.p.ts)
@@ -705,7 +735,7 @@ export function postsWithWord(ds: Dataset, tz: string, year: YearKey, word: stri
     if (year !== 'all' && parts[i].y !== year) continue;
     if (inSkip(parts[i].key, skip)) continue;
     const toks = tokenize(p.text);
-    if (toks.some((t) => t === w || (t.length > w.length && t.endsWith(w) && t.length - w.length <= 2))) out.push(lite(p, ds.meta.mediaDir));
+    if (toks.some((t) => t === w || isPrefixed(t, w))) out.push(lite(p, ds.meta.mediaDir));
   }
   return out;
 }

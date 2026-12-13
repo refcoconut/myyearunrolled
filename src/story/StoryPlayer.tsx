@@ -272,11 +272,11 @@ export function StoryPlayer({ stats, slides, seed, actions, onExit, onToggleLang
           </div>
           <div className="mt-[2.4cqw] flex items-center gap-2" data-interactive>
             <span className="kicker me-auto flex min-w-0 items-center gap-[0.35em] whitespace-nowrap text-[max(11px,2.8cqw)] opacity-80">
-              <span className={`truncate ${def.card ? '@max-[28rem]:hidden' : ''}`}>{t.appName} ·</span>
+              <span className={`truncate ${def.card || def.quiz ? '@max-[28rem]:hidden' : ''}`}>{t.appName} ·</span>
               <span className="shrink-0">{f.year(stats.year)}</span>
               {stats.meta.isDemo && <span className="truncate">· {t.common.demoBadge}</span>}
             </span>
-            {def.card && (
+            {(def.card || def.quiz) && (
               <button className={`${btn} gap-1.5`} style={{ background: `${pal.ink}22`, color: pal.ink }} onClick={() => onShareSlide(def)} title={t.common.share} aria-label={t.common.share}>
                 <span className="flex items-center gap-1.5 whitespace-nowrap">
                   <Icon as={Share2} className="text-[15px]" />

@@ -209,7 +209,7 @@ export interface YearStats {
   insights: Insight[];
 
   grok: { count: number; prev: number | null; months: number[]; peakMonth: number | null } | null;
-  searches: { inYear: SavedSearch[]; all: SavedSearch[] } | null;
+  searches: { inYear: SavedSearch[]; earlier: SavedSearch[]; all: SavedSearch[] } | null;
   notes: { written: number; rated: number; helpfulPct: number | null } | null;
   defense: { blocks: number; mutes: number } | null;
   network: { followers: number; following: number; mutuals: number } | null;

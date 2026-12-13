@@ -50,9 +50,11 @@ function Total({ s, t, f, pal }: SlideCtx) {
   let line: string | null = null;
   if (change != null && s.prev) {
     const prevY = String(s.prev.year);
-    if (Math.abs(change) < 5) line = t.total.flat(prevY);
-    else if (change > 0) line = t.total.up(f.pct(change), prevY);
-    else line = t.total.down(f.pct(-change), prevY);
+    // A year still running is compared with the same dates of the year before (see computeYear).
+    const so = s.range.partial;
+    if (Math.abs(change) < 5) line = so ? t.total.flatSoFar(prevY) : t.total.flat(prevY);
+    else if (change > 0) line = (so ? t.total.upSoFar : t.total.up)(f.pct(change), prevY);
+    else line = (so ? t.total.downSoFar : t.total.down)(f.pct(-change), prevY);
   }
   const perDay = s.perDay >= 1 ? f.n(s.perDay, 1) : null;
   return (
@@ -119,9 +121,10 @@ function Breakdown({ s, t, f, pal }: SlideCtx) {
   );
 }
 
-function QuizMonth({ s, t, f, pal, answered, answer, isCard }: SlideCtx) {
+function QuizMonth({ s, t, f, pal, answered, answer, isCard, cardVariant }: SlideCtx) {
   const [picked, setPicked] = useState<number | null>(null);
-  const reveal = answered || isCard;
+  // As a card: the question (for friends to guess) or the answer. In the story: after a pick.
+  const reveal = isCard ? cardVariant !== 'question' : answered;
   const peak = s.peakMonth ?? 0;
   const pick = (m: number) => {
     if (reveal) return;
@@ -134,12 +137,16 @@ function QuizMonth({ s, t, f, pal, answered, answer, isCard }: SlideCtx) {
         {t.quizMonth.kicker}
       </Rise>
       <div className="display mt-[1.4cqh] text-[10cqw]">
-        <Words text={t.quizMonth.q} />
+        <Words text={isCard ? t.quizMonth.shareQ : t.quizMonth.q} />
       </div>
       <div className="mt-auto">
         <MonthBars months={s.months} pal={pal} hidden={!reveal} highlight={reveal ? peak : null} picked={picked} onPick={reveal ? undefined : pick} height="42cqh" />
         <div className="mt-[3cqh] min-h-[14cqh]">
-          {!reveal ? (
+          {!reveal && isCard ? (
+            <div className="display text-center text-[7cqw]" style={{ color: pal.accent }}>
+              {t.common.guess}
+            </div>
+          ) : !reveal ? (
             <motion.div className="kicker text-center text-[3.4cqw] opacity-80" animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.8, repeat: Infinity }}>
               {t.quizMonth.hint}
             </motion.div>
@@ -258,7 +265,9 @@ export const BASIC_SLIDES: SlideDef[] = [
     palette: 'butter',
     duration: 4500,
     interactive: true,
-    enabled: (s) => s.year !== 'all' && s.peakMonth != null && s.months.filter((n) => n > 0).length >= 3,
+    quiz: true,
+    // Only with one clear answer: no tie for the top month.
+    enabled: (s) => s.year !== 'all' && s.peakMonth != null && s.months.filter((n) => n > 0).length >= 3 && s.months.filter((n) => n === s.months[s.peakMonth!]).length === 1,
     render: (c) => <QuizMonth {...c} />,
   },
   { id: 'calendar', palette: 'forest', duration: 8000, card: true, enabled: (s) => s.activeDays >= 5, render: (c) => <Calendar {...c} /> },
