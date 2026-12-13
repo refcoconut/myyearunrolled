@@ -9,8 +9,6 @@ on:
       - README.md
       - LICENSE
       - tests/**
-      - scripts/analytics-summary.ts
-      - .github/workflows/analytics-summary.yml
   workflow_dispatch:
 
 permissions:

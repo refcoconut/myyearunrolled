@@ -77,24 +77,9 @@ The SDK (`posthog-js`, the slim build with only error tracking and logs) is load
 
 **The app never waits for it.** Every call returns at once and nothing in the app reads an answer from PostHog. The SDK sends in the background, and an error it throws is dropped (`safely()` in `src/telemetry/index.ts`). So when PostHog is slow, busy (429), down (5xx), blocked by an ad blocker or never answers, some counts are lost and the app works exactly the same. Browser runs with each of those failures loaded the story just as fast, shared cards, and showed no errors.
 
-### Analytics summary
+### Reading the counts
 
-`.github/workflows/analytics-summary.yml` posts a short summary of the counts to a webhook every few days, in Hebrew. It covers visits, archives opened (real and sample), finished stories, dashboard visits, shares, errors and failed loads, each compared with the period before. It runs `scripts/analytics-summary.ts` once a day, at 06:17 UTC, and sends on every `SUMMARY_EVERY_DAYS`-th day (default 5); the summary covers that many days.
-
-It only reads from PostHog, through the query API, and never builds or deploys the site. It has its own concurrency group, so it cannot hold up a deploy, and the site does not depend on it. If PostHog does not answer, it tries again three times (honoring `Retry-After`). If PostHog still fails, it posts a short "could not read the data this time" note and marks the run as failed, which makes GitHub email you.
-
-Setting it up, in the GitHub repository (**Settings → Secrets and variables → Actions**):
-- Secret `POSTHOG_PERSONAL_API_KEY`: a PostHog personal API key (**Settings → Personal API keys**) with only the **Query: Read** scope, limited to this project.
-- Secret `SUMMARY_WEBHOOK_URL`: where to post. The format is chosen from the address:
-  - Slack (`hooks.slack.com`): `{text}`.
-  - Discord (`discord.com/api/webhooks/…`): `{content}`.
-  - Telegram (`https://api.telegram.org/bot<token>/sendMessage?chat_id=<id>`): `{text}`.
-  - Anything else (Make, Zapier, n8n, your own server): JSON with `status` (`ok`), `text`, `from`, `to`, `days` and each count as `{current, previous}`. When PostHog could not be read, it gets `status` `failed`, `text`, `days` and `to` only.
-- Secret `SUMMARY_WEBHOOK_TOKEN` (optional): sent as `Authorization: Bearer <token>` to an address of your own (not to Slack, Discord or Telegram). In n8n, protect the Webhook node with **Header Auth**: name `Authorization`, value `Bearer <token>`. Then the address alone is not enough to post to it.
-- Variable `POSTHOG_PROJECT_ID`: the project's number (**PostHog → Settings → Project**).
-- Variable `SUMMARY_EVERY_DAYS` (optional): for example `5` or `10`, or `1` for a row a day when the webhook stores the counts.
-
-Until the two secrets are set, each daily run just says it is not set up and stops. To send one now: **Actions → Analytics summary → Run workflow**. GitHub pauses scheduled workflows in a public repository after 60 days without activity; re-enabling the workflow on the Actions tab resumes it.
+The counts are read outside this repository, through PostHog's query API, with a personal API key that has only the **Query: Read** scope and only this project. A daily report uses `$pageview`, `archive_opened` (with `source`: `zip`, `folder`, `sample` and so on), `story_completed`, `dashboard_opened`, `card_shared` and `site_shared` (with `via`), `cards_saved`, `$exception` and `archive_failed`. Renaming one of these events breaks any report built on it.
 
 ## Development
 
@@ -134,7 +119,7 @@ Archive folders (`twitter-*/`), zips and `.env.local` are git-ignored. Keep it t
 
 It is a static site with no backend. Build with `npm run build` and serve `dist/` from any static host. Asset URLs are relative (`base: './'`), so it works from a sub-path too.
 
-- **GitHub Pages**: the workflow in `.github/workflows/deploy.yml` tests, builds and publishes on every push to `main` that changes the site (a push that only touches the README, the license, the tests or the analytics summary does not deploy). Each build gives the site's files new names, so a tab opened before a deploy can no longer load the parts it loads on first use; when that happens while opening an archive, the page reloads once and asks for the archive again (`src/update.ts`). Once, in the repo: **Settings → Pages → Build and deployment → Source: GitHub Actions**. The site is then at `https://<user>.github.io/<repo>/`.
+- **GitHub Pages**: the workflow in `.github/workflows/deploy.yml` tests, builds and publishes on every push to `main` that changes the site (a push that only touches the README, the license or the tests does not deploy). Each build gives the site's files new names, so a tab opened before a deploy can no longer load the parts it loads on first use; when that happens while opening an archive, the page reloads once and asks for the archive again (`src/update.ts`). Once, in the repo: **Settings → Pages → Build and deployment → Source: GitHub Actions**. The site is then at `https://<user>.github.io/<repo>/`.
 - **Vercel**: import the repo; framework preset "Vite" (build `npm run build`, output `dist`).
 - **Netlify**: build command `npm run build`, publish directory `dist`.
 - **Any other host or CDN**: upload the contents of `dist/`.
@@ -166,7 +151,7 @@ The Hebrew page lives at `/he/`. Opening it shows Hebrew; switching language mov
 | `src/telemetry` | Anonymous usage events, error reports and the logger, with the scrubbing rules |
 | `src/landing` | The first screen: archive picking, what you'll discover, privacy, questions |
 | `src/guide` | The "how to download your archive" page (static, built by the prerender step) |
-| `scripts` | `stats-cli.ts` (the stats pipeline in Node) and `analytics-summary.ts` (the scheduled summary) |
+| `scripts` | `stats-cli.ts` (the stats pipeline in Node) |
 | `src/seo` | Build-time prerender of the home and guide pages in both languages, their metadata, `robots.txt` and the sitemap |
 | `src/i18n` | All copy in English and gender-neutral Hebrew |
 
