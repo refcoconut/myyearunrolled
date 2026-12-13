@@ -3,6 +3,14 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+    # Every deploy renames the site's files, and a tab opened before it then has to reload (see
+    # src/update.ts). So a push that changes nothing on the site does not deploy.
+    paths-ignore:
+      - README.md
+      - LICENSE
+      - tests/**
+      - scripts/analytics-summary.ts
+      - .github/workflows/analytics-summary.yml
   workflow_dispatch:
 
 permissions:

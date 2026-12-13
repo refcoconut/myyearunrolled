@@ -16,6 +16,7 @@ import { captureError, log, setContext, track } from './telemetry';
 import { ShareSheet } from './share/ShareSheet';
 import { PALETTES } from './ui/theme';
 import { seasonYear } from './site';
+import { isStaleBuildError, reloadForUpdate, takeUpdateNotice } from './update';
 
 type Phase = 'landing' | 'loading' | 'gate' | 'story' | 'explore';
 // How the archive was opened, as a telemetry label. Never the folder or file name.
@@ -32,6 +33,9 @@ const loadViewer = () =>
     viewerLoad = null;
     throw e;
   }));
+
+// Set when the page just reloaded itself to pick up a new version of the site (see update.ts).
+const reloadedForUpdate = typeof window !== 'undefined' && takeUpdateNotice();
 
 type SkipPref = 'skip' | 'show' | null;
 const SKIP_KEY = 'unrolled.oct7';
@@ -60,7 +64,7 @@ export function App() {
   const [tz, setTz] = useState(browserTimeZone);
   const [phase, setPhase] = useState<Phase>('landing');
   const [progress, setProgress] = useState<LoadProgress | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => (reloadedForUpdate ? COPY[detectLang()].landing.errors.updated : null));
   const [info, setInfo] = useState<ReadyInfo | null>(null);
   const [stats, setStats] = useState<YearStats | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -163,6 +167,8 @@ export function App() {
         track('archive_opened', { source, seconds: Math.round((performance.now() - started) / 100) / 10 });
         log.info('archive load finished', { source });
       } catch (e) {
+        // A tab opened before the last deploy asks for files that are gone: reload to get the new build.
+        if (isStaleBuildError(e) && reloadForUpdate()) return;
         const msg = (e as Error).message;
         if (msg === 'NO_TWEETS') track('archive_failed', { source, reason: 'no_posts' });
         else {
@@ -182,6 +188,8 @@ export function App() {
       try {
         src = await get();
       } catch (e) {
+        // Opening a zip loads the zip reader first, which a tab from before the last deploy cannot find.
+        if (isStaleBuildError(e) && reloadForUpdate()) return;
         if ((e as Error).name !== 'AbortError') {
           track('archive_failed', { source: via, reason: 'unreadable' });
           captureError(e, 'pick');

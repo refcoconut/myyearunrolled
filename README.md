@@ -134,7 +134,7 @@ Archive folders (`twitter-*/`), zips and `.env.local` are git-ignored. Keep it t
 
 It is a static site with no backend. Build with `npm run build` and serve `dist/` from any static host. Asset URLs are relative (`base: './'`), so it works from a sub-path too.
 
-- **GitHub Pages**: the workflow in `.github/workflows/deploy.yml` tests, builds and publishes on every push to `main`. Once, in the repo: **Settings → Pages → Build and deployment → Source: GitHub Actions**. The site is then at `https://<user>.github.io/<repo>/`.
+- **GitHub Pages**: the workflow in `.github/workflows/deploy.yml` tests, builds and publishes on every push to `main` that changes the site (a push that only touches the README, the license, the tests or the analytics summary does not deploy). Each build gives the site's files new names, so a tab opened before a deploy can no longer load the parts it loads on first use; when that happens while opening an archive, the page reloads once and asks for the archive again (`src/update.ts`). Once, in the repo: **Settings → Pages → Build and deployment → Source: GitHub Actions**. The site is then at `https://<user>.github.io/<repo>/`.
 - **Vercel**: import the repo; framework preset "Vite" (build `npm run build`, output `dist`).
 - **Netlify**: build command `npm run build`, publish directory `dist`.
 - **Any other host or CDN**: upload the contents of `dist/`.

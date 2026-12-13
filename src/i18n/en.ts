@@ -133,6 +133,7 @@ export const en = {
     errors: {
       NO_TWEETS: 'Couldn’t find any posts in there. Choose the unzipped archive folder (the one with “Your archive.html”) or the original .zip.',
       generic: 'Something went wrong while reading the archive.',
+      updated: 'The site was updated just now, so the page reloaded. Please choose your archive again.',
     },
   },
 
