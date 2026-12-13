@@ -32,7 +32,7 @@ const STOP = new Set([...HE.split(/\s+/), ...EN.split(/\s+/)].filter(Boolean));
 const HEB = /[֐-׿]/;
 
 const URL_RE = /https?:\/\/\S+|\b[\w-]+(?:\.[\w-]+)+\/\S*|\b[\w-]+\.(?:com|co\.il|org\.il|org|net|io|ly|me|tv|il|be|app|dev|ai)\b/gi;
-const MENTION_RE = /@[A-Za-z0-9_]{1,15}/g;
+const MENTION_RE = /@[A-Za-z0-9_]{1,20}/g; // 15 on X; 20 also covers the sample's impossible handles
 const HASHTAG_RE = /#[\p{L}\p{N}_]+/gu;
 const TOKEN_RE = /[\p{L}][\p{L}\p{M}'’"״׳-]*[\p{L}\p{M}]|[\p{L}]/gu;
 

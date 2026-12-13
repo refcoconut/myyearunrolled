@@ -111,7 +111,8 @@ function People({ s, t, f, pal }: SlideCtx) {
               {i + 1}
             </span>
             <div className="min-w-0">
-              <div className="truncate font-black" style={{ fontSize: i === 0 ? '7.4cqw' : '5.6cqw' }} dir="ltr">
+              {/* Long handles shrink to fit rather than lose their end. */}
+              <div className="truncate font-black" style={{ fontSize: fit(`@${p.handle}`, i === 0 ? 7.4 : 5.6, 66, 0.7) }} dir="ltr">
                 @{p.handle}
               </div>
               <div className="num truncate text-[3.2cqw] opacity-75">{t.people.row(p.replies, p.mentions, p.reposts, p.quotes)}</div>

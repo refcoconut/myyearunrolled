@@ -25,7 +25,23 @@ function twitterDate(ts: number): string {
   )} +0000 ${d.getUTCFullYear()}`;
 }
 
-const PEOPLE = ['nova_writes', 'kai_codes', 'mira_ships', 'the_real_odin', 'lior_bakes', 'sam_runs', 'dana_draws', 'yoav_dev', 'pixel_pia', 'neta_reads', 'tomtalks', 'ari_on_air'];
+// X has always capped usernames at 15 characters. Every handle in the sample is longer, so none can be a real
+// account (or a real person), while they still read like ordinary handles.
+export const SAMPLE_SELF = 'unrolled_example';
+export const PEOPLE = [
+  'novawrites_daily',
+  'kai_codes_all_day',
+  'mira_ships_things',
+  'the_real_odin_jr',
+  'lior_bakes_bread',
+  'sam_runs_marathon',
+  'dana_draws_comics',
+  'yoav_builds_apps',
+  'pixel_pia_studio',
+  'neta_reads_books',
+  'tom_talks_podcast',
+  'ari_on_air_radio',
+];
 
 const THEMES_EN = ['resolutions', 'snowboarding', 'launch', 'sourdough', 'marathon', 'festival', 'beach', 'olympics', 'podcast', 'pumpkin', 'elections', 'wrapped'];
 const THEMES_HE = ['החלטות', 'סקי', 'השקה', 'מחמצת', 'מרתון', 'פסטיבל', 'ים', 'אולימפיאדה', 'פודקאסט', 'דלעת', 'בחירות', 'סיכום'];
@@ -67,7 +83,7 @@ export function makeSampleRaw(now: number, lang: 'en' | 'he' = 'en'): RawArchive
   const bank = lang === 'he' ? HE : EN;
   const themes = lang === 'he' ? THEMES_HE : THEMES_EN;
   const pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)];
-  const me = { id: '1000000000000000001', handle: 'sample_user', name: lang === 'he' ? 'משתמש לדוגמה' : 'Sample User' };
+  const me = { id: '1000000000000000001', handle: SAMPLE_SELF, name: lang === 'he' ? 'משתמש לדוגמה' : 'Sample User' };
   const genDate = new Date(now);
   const curYear = genDate.getUTCFullYear();
   const tweets: any[] = [];

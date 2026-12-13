@@ -38,7 +38,9 @@ export function decodeEntities(s: string): string {
 
 const LIKE_BOILERPLATE = /\{learnmore\}|^You[’']re unable to view this (post|Tweet)|^This (post|Tweet) (is|was) (from|unavailable)/i;
 
-export const STATUS_URL = /^https?:\/\/(?:www\.|mobile\.)?(?:twitter|x)\.com\/([A-Za-z0-9_]{1,15})\/status(?:es)?\/(\d+)/i;
+// Handles are at most 15 characters on X. The patterns allow 20 so that the sample archive can use longer,
+// impossible handles (see src/demo/sample.ts); a real handle in a real archive matches the same either way.
+export const STATUS_URL = /^https?:\/\/(?:www\.|mobile\.)?(?:twitter|x)\.com\/([A-Za-z0-9_]{1,20})\/status(?:es)?\/(\d+)/i;
 
 function deviceOf(source: string | undefined): Device {
   const s = source || '';
@@ -72,7 +74,7 @@ export function normalizePost(raw: any, accountId: string, mediaNames: Set<strin
   let replyTo: string | undefined;
   let parent: string | undefined;
   let quoted: string | undefined;
-  const rt = /^RT @([A-Za-z0-9_]{1,15}):/.exec(text);
+  const rt = /^RT @([A-Za-z0-9_]{1,20}):/.exec(text);
   if (rt) {
     kind = 'repost';
     rtOf = rt[1];
@@ -121,13 +123,13 @@ export function normalizePost(raw: any, accountId: string, mediaNames: Set<strin
   }
 
   text = decodeEntities(text);
-  if (kind === 'reply' || kind === 'thread') text = text.replace(/^(\s*@[A-Za-z0-9_]{1,15})+\s*/, '');
+  if (kind === 'reply' || kind === 'thread') text = text.replace(/^(\s*@[A-Za-z0-9_]{1,20})+\s*/, '');
   text = text.replace(/[ \t]+\n/g, '\n').trim();
 
   const mentions: string[] = [];
   if (kind !== 'repost') {
     // Handles left in the text after the reply prefix was cut, matched whole: @dan is not in "@danielle".
-    const inText = new Set([...text.matchAll(/@([A-Za-z0-9_]{1,15})(?![A-Za-z0-9_])/g)].map((x) => x[1].toLowerCase()));
+    const inText = new Set([...text.matchAll(/@([A-Za-z0-9_]{1,20})(?![A-Za-z0-9_])/g)].map((x) => x[1].toLowerCase()));
     for (const m of ent.user_mentions ?? []) {
       if (!m?.screen_name || m.id_str === accountId) continue;
       if (inText.has(String(m.screen_name).toLowerCase())) mentions.push(m.screen_name);

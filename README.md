@@ -220,3 +220,7 @@ When the item's language differs from the posts', a short note says so. `compare
 
 - The folder picker needs Chrome, Edge or Opera. Safari and Firefox use the folder upload fallback or the zip; these were not tested automatically.
 - The parsed archive is not cached between visits, so it is read again on each visit.
+
+## License
+
+[MIT](LICENSE) © Refael Cohen.

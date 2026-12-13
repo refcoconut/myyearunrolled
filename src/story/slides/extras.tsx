@@ -293,6 +293,10 @@ function Summary({ s, t, f, pal, isCard, actions }: SlideCtx) {
   const yearLabel = s.year === 'all' ? 'all' : String(s.year);
   const persona = s.persona ? t.persona.types[s.persona.code] : null;
   const box = 'rounded-[4cqw] p-[3.4cqw]';
+  // One size for the three handles, small enough for the longest to fit its half of the row.
+  const top3 = s.people.slice(0, 3);
+  const longest = top3.reduce((a, p) => (p.handle.length > a.length ? p.handle : a), '');
+  const peopleSize = fit(`1. @${longest}`, 3.8, 34, 0.58, 2.4);
   return (
     <Slide className="!pt-[10cqh]">
       <div className="flex items-center gap-[3.4cqw]">
@@ -316,8 +320,8 @@ function Summary({ s, t, f, pal, isCard, actions }: SlideCtx) {
         </div>
         <div className={box} style={{ background: pal.soft }}>
           <div className="mb-[0.8cqh] text-[3cqw] font-bold opacity-80">{t.summary.people}</div>
-          {s.people.slice(0, 3).map((p, i) => (
-            <div key={p.handle} className="truncate text-[3.8cqw] font-black leading-snug" dir="ltr">
+          {top3.map((p, i) => (
+            <div key={p.handle} className="truncate font-black leading-snug" style={{ fontSize: peopleSize }} dir="ltr">
               {i + 1}. @{p.handle}
             </div>
           ))}
