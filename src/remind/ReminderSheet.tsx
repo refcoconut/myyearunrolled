@@ -22,6 +22,7 @@ import {
   icsFile,
   isApple,
   isIOS,
+  isIOSSafari,
   slotTime,
   toLocalInput,
   type Reminder,
@@ -67,6 +68,20 @@ export function ReminderSheet({ open, onClose, from, pal = PALETTES.grape }: Pro
   );
 }
 
+// Safari on iPhone and iPad will not go to a data: address it is sent to (location.href), and does
+// nothing. As a download link it opens the file, and from there the event goes to Calendar.
+// Opened in the same tab, as a new one would be blocked.
+function openInSafari(text: string) {
+  const a = document.createElement('a');
+  a.href = `data:text/calendar;charset=utf-8,${encodeURIComponent(text)}`;
+  a.download = ICS_FILENAME;
+  a.target = '_self';
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
 function ReminderBody({ onClose, from, pal }: { onClose: () => void; from: string; pal: Palette }) {
   const { t, lang } = useI18n();
   const r = t.remind;
@@ -77,6 +92,10 @@ function ReminderBody({ onClose, from, pal }: { onClose: () => void; from: strin
   const times = useMemo(() => Object.fromEntries(SLOTS.map((s) => [s, slotTime(s, now)])) as Record<Slot, Date>, [now]);
   const apple = useMemo(() => typeof navigator !== 'undefined' && isApple(), []);
   const ios = useMemo(() => typeof navigator !== 'undefined' && isIOS(), []);
+  const iosSafari = useMemo(() => ios && isIOSSafari(), [ios]);
+  // The calendar file comes first on Apple devices, except in a browser there that cannot open it.
+  const fileFirst = apple && (!ios || iosSafari);
+  const [needSafari, setNeedSafari] = useState(false);
 
   const start = choice === 'custom' ? fromLocalInput(custom) : times[choice];
   const past = !start || start.getTime() <= Date.now();
@@ -96,12 +115,14 @@ function ReminderBody({ onClose, from, pal }: { onClose: () => void; from: strin
 
   const addFile = () => {
     if (!reminder) return;
+    if (ios && !iosSafari) {
+      setNeedSafari(true);
+      return;
+    }
     report('ics');
     try {
       const text = icsFile(reminder);
-      // On iPhone and iPad a downloaded file lands in Files; opened in place, Safari offers to
-      // add the event to the calendar.
-      if (ios) location.href = `data:text/calendar;charset=utf-8,${encodeURIComponent(text)}`;
+      if (ios) openInSafari(text);
       else download(new Blob([text], { type: 'text/calendar;charset=utf-8' }), ICS_FILENAME);
     } catch (e) {
       captureError(e, 'reminder_ics');
@@ -201,9 +222,15 @@ function ReminderBody({ onClose, from, pal }: { onClose: () => void; from: strin
         </p>
       )}
 
-      <div className="mt-5 grid gap-2">{apple ? [fileButton(true), googleLink(false)] : [googleLink(true), fileButton(false)]}</div>
+      <div className="mt-5 grid gap-2">{fileFirst ? [fileButton(true), googleLink(false)] : [googleLink(true), fileButton(false)]}</div>
+      {needSafari && (
+        <p className="mb-0 mt-3 flex items-start gap-2 text-sm font-bold" style={{ color: pal.accent2 }} role="status">
+          <Icon as={CircleAlert} className="mt-[2px]" />
+          {r.openInSafari}
+        </p>
+      )}
       <p className="mb-0 mt-3 text-[13px] font-medium leading-snug opacity-75">
-        {ios ? r.privacy : `${r.icsHint} ${r.privacy}`}
+        {`${ios ? r.icsHintIOS : r.icsHint} ${r.privacy}`}
       </p>
     </div>
   );

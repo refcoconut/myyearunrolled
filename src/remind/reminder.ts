@@ -146,6 +146,15 @@ export function isIOS(nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints'> = nav
   return /iPhone|iPad|iPod/.test(nav.userAgent) || (/Macintosh/.test(nav.userAgent) && nav.maxTouchPoints > 1);
 }
 
+// Other browsers and apps' built-in browsers on iPhone and iPad: they cannot hand a calendar file made
+// on the page to Calendar.
+const NOT_SAFARI = /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|YaBrowser|DuckDuckGo|Ddg\/|GSA\/|FBAN|FBAV|FBIOS|Instagram|Twitter|LinkedInApp|Line\/|Snapchat|TikTok|musical_ly|Pinterest/i;
+
+/** Safari itself on iPhone or iPad. An app's built-in browser has no "Safari/" in its name. */
+export function isIOSSafari(nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints'> = navigator): boolean {
+  return isIOS(nav) && /Safari\//.test(nav.userAgent) && !NOT_SAFARI.test(nav.userAgent);
+}
+
 /** Apple devices, where the calendar file goes to Apple Calendar: it is offered first there. */
 export function isApple(nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints'> = navigator): boolean {
   return isIOS(nav) || /Macintosh/.test(nav.userAgent);

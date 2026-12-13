@@ -13,7 +13,7 @@ Hebrew (RTL) and English, chosen from the browser language, with a toggle.
 ## Using it
 
 1. Download your archive from X: **Settings → Your account → Download an archive of your data**. X emails a link when it is ready (it can take a day or more). The site has a step-by-step guide at `/download-twitter-archive/` (Hebrew: `/he/download-twitter-archive/`).
-   While waiting, **Remind me when it's ready** (next to the sample archive button and in "Getting your archive" on the first screen, and linked from the guide) adds a reminder to your own calendar: morning, noon or evening, the first one at least a day away, or any time you choose. It is a calendar file for Apple Calendar or Outlook (on iPhone and iPad it opens straight in Calendar) or a filled-in Google Calendar event. It is made in the browser and nothing is sent anywhere.
+   While waiting, **Remind me when it's ready** (next to the sample archive button and in "Getting your archive" on the first screen, and linked from the guide) adds a reminder to your own calendar: morning, noon or evening, the first one at least a day away, or any time you choose. It is a calendar file for Apple Calendar or Outlook (on iPhone and iPad Safari opens it for Calendar; other browsers there, and apps' built-in browsers, cannot, so they are asked to open the page in Safari or use Google Calendar) or a filled-in Google Calendar event. It is made in the browser and nothing is sent anywhere.
 2. Unzip it, or keep the zip.
 3. Open the app and either:
    - **Pick the archive folder** (Chrome / Edge / Opera). With this option the app can also save all your share cards into an `Unrolled-<year>` folder inside the archive.
