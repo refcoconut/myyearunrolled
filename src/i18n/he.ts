@@ -223,7 +223,7 @@ export const he: Copy = {
 
   share: {
     site: {
-      button: 'לשתף את Unrolled',
+      button: 'שיתוף Unrolled',
       title: 'לשתף את Unrolled',
       lead: 'יש לכם חברים שיאהבו את זה? שתפו אותם.',
       text: 'תראו את Unrolled: כל השנה שלכם ב-X (טוויטר) כסטורי בסגנון Wrapped. בחינם, והארכיון לא יוצא מהדפדפן.',

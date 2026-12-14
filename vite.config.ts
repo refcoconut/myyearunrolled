@@ -62,6 +62,30 @@ function csp(telemetryOrigin: string | null): Plugin {
   };
 }
 
+// The text font is otherwise found only once the app has drawn its first text, which then appears
+// in a fallback font and moves when Rubik arrives (a layout shift). Preloaded, it is there in time.
+// Both subsets are listed here; English pages drop the Hebrew one (src/seo/head.ts).
+const PRELOAD_FONTS: Record<string, RegExp> = { latin: /rubik-latin-wght-normal-[\w-]+\.woff2$/, hebrew: /rubik-hebrew-wght-normal-[\w-]+\.woff2$/ };
+
+function fontPreload(): Plugin {
+  return {
+    name: 'font-preload',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        const files = Object.keys(ctx.bundle ?? {});
+        const links = Object.entries(PRELOAD_FONTS).map(([subset, re]) => {
+          const file = files.find((f) => re.test(f));
+          if (!file) throw new Error(`font-preload: no ${subset} Rubik file in the build`);
+          return `<link rel="preload" href="./${file}" as="font" type="font/woff2" crossorigin data-font="${subset}" />`;
+        });
+        return html.replace(/(<title>)/, `${links.join('\n    ')}\n    $1`);
+      },
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const telemetryOrigin = env.VITE_POSTHOG_KEY ? new URL(env.VITE_POSTHOG_HOST || 'https://eu.i.posthog.com').origin : null;
@@ -69,7 +93,7 @@ export default defineConfig(({ mode }) => {
   const version = `${pkg.version}+${(process.env.GITHUB_SHA || 'local').slice(0, 7)}`;
   return {
     base: './',
-    plugins: [react(), tailwindcss(), devArchive(env.ARCHIVE_DIR), csp(telemetryOrigin)],
+    plugins: [react(), tailwindcss(), devArchive(env.ARCHIVE_DIR), csp(telemetryOrigin), fontPreload()],
     define: { __APP_VERSION__: JSON.stringify(version) },
     worker: { format: 'es' },
     server: { port: 5199 },

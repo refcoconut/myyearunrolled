@@ -112,7 +112,7 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
                 onToggleLang();
               }}
               className="rounded-full border-0 bg-white/10 px-4 py-2 text-sm font-bold text-inherit no-underline backdrop-blur"
-              aria-label={t.common.languageName}
+              aria-label={`${t.common.language} · ${t.common.languageName}`}
               title={t.common.languageName}
               lang={t.common.languageTag}
             >

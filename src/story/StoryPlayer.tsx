@@ -297,7 +297,7 @@ export function StoryPlayer({ stats, slides, seed, actions, onExit, onToggleLang
             >
               <Icon as={paused || reading ? Play : Pause} className="text-[15px]" />
             </button>
-            <button className={btn} style={{ background: `${pal.ink}22`, color: pal.ink }} onClick={onToggleLang} aria-label={t.common.languageName} title={t.common.languageName} lang={t.common.languageTag}>
+            <button className={btn} style={{ background: `${pal.ink}22`, color: pal.ink }} onClick={onToggleLang} aria-label={`${t.common.language} · ${t.common.languageName}`} title={t.common.languageName} lang={t.common.languageTag}>
               {t.common.language}
             </button>
             <button className={btn} style={{ background: `${pal.ink}22`, color: pal.ink }} onClick={onExit} aria-label={t.common.close}>

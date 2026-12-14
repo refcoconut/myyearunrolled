@@ -139,6 +139,8 @@ The site's address comes from `SITE_URL` (default `https://myyearunrolled.com`);
 
 To keep the first load small, the story, the dashboard and the share cards (`src/viewer.ts`) are a separate chunk, fetched when an archive starts loading.
 
+Every page preloads the Rubik text font (the Hebrew pages also its Hebrew subset; see `fontPreload` in `vite.config.ts`), so the first text is drawn in it and does not move when the font arrives.
+
 The Hebrew page lives at `/he/`. Opening it shows Hebrew; switching language moves the address between `/` and `/he/`, so reloads and shared links keep the language.
 
 ## How it is built

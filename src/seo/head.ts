@@ -138,6 +138,8 @@ export function buildPage(template: string, site: string, lang: Lang, markup: st
     html = swap(html, '<div id="root"></div>', `<div id="root">${markup}</div>`);
     html = html.replace(/\s*<script type="module"[^>]*><\/script>/g, '').replace(/\s*<link rel="modulepreload"[^>]*>/g, '');
   }
+  // Hebrew text needs the Hebrew subset of the font; an English page would load it for nothing.
+  if (lang !== 'he') html = html.replace(/\s*<link rel="preload"[^>]*data-font="hebrew"[^>]*>/, '');
   const depth = pagePath(lang, page).split('/').filter(Boolean).length;
   if (depth) html = html.replace(/(src|href)="\.\//g, `$1="${'../'.repeat(depth)}`);
   return html;
