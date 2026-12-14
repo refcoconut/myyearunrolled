@@ -224,7 +224,7 @@ export function ShareSheet({ open, onClose, card, from, pal = PALETTES.grape }: 
 
   const hint = !card ? null : touch ? (shareFileOk ? s.card.hintPhone : s.card.hintNoCopy) : copyOk ? s.card.hintComputer : s.card.hintNoCopy;
   const action =
-    'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-0 px-5 text-[15px] font-black transition-transform active:scale-95 disabled:opacity-40';
+    'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-0 px-5 transition-transform active:scale-95 disabled:opacity-40';
   const soft = { background: pal.soft, color: pal.ink };
 
   return (
@@ -260,7 +260,7 @@ export function ShareSheet({ open, onClose, card, from, pal = PALETTES.grape }: 
                   role="radio"
                   aria-checked={variant === v}
                   onClick={() => setVariant(v)}
-                  className="min-h-10 flex-1 rounded-full border-0 text-[15px] font-black transition-colors"
+                  className="min-h-10 flex-1 rounded-full border-0 transition-colors"
                   style={variant === v ? { background: pal.accent, color: pal.bg } : { background: 'transparent', color: pal.ink }}
                 >
                   {s.card.variants[v]}

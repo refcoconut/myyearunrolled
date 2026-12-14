@@ -27,7 +27,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
           <p className="mt-4 text-lg opacity-85">{t.body}</p>
           <button
             onClick={() => location.reload()}
-            className="mt-8 rounded-full border-0 px-6 py-3 text-lg font-black"
+            className="mt-8 rounded-full border-0 px-6 py-3"
             style={{ background: pal.accent, color: pal.bg }}
           >
             {t.reload}

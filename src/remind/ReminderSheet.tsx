@@ -110,10 +110,7 @@ function ReminderBody({ onClose, from, pal }: { onClose: () => void; from: strin
 
   const fileButton = (main: boolean) => (
     <button key="ics" className={action} style={main ? primary : soft} disabled={!reminder} onClick={addFile}>
-      {/* Its own span: the page's base style gives buttons the surrounding font. */}
-      <span className="inline-flex items-center gap-2 text-[15px] font-black">
-        <Brand icon={siApple} /> {r.ics}
-      </span>
+      <Brand icon={siApple} /> {r.ics}
     </button>
   );
   const googleLink = (main: boolean) => (

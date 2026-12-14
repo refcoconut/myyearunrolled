@@ -41,9 +41,13 @@ body {
   display: none;
 }
 
-button {
-  cursor: pointer;
-  font: inherit;
+/* In the base layer, so a button's own classes (text size, weight, cursor) win over it. Outside a
+   layer it overrode them all. Tailwind's own base already gives buttons the surrounding font. */
+@layer base {
+  button {
+    cursor: pointer;
+    font: inherit;
+  }
 }
 
 .frame {

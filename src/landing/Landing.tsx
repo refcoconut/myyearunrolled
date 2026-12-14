@@ -81,7 +81,7 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
     else folderInput.current?.click();
   };
 
-  const btn = 'inline-flex items-center gap-2 rounded-full border-0 px-6 py-4 text-lg font-black transition-transform hover:scale-[1.03] active:scale-95';
+  const btn = 'inline-flex items-center gap-2 rounded-full border-0 px-6 py-4 transition-transform hover:scale-[1.03] active:scale-95';
 
   return (
     <div className="min-h-[100dvh] overflow-x-hidden" style={{ background: pal.bg, color: pal.ink }}>
@@ -158,11 +158,11 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
             </button>
           </Rise>
           <Rise delay={1.3} className="mt-6 flex flex-wrap justify-center gap-3">
-            <button onClick={onDemo} className="inline-flex items-center gap-2 rounded-full border-2 bg-transparent px-5 py-2.5 text-base font-bold text-inherit" style={{ borderColor: `${pal.ink}55` }}>
+            <button onClick={onDemo} className="inline-flex items-center gap-2 rounded-full border-2 bg-transparent px-5 py-2.5 text-inherit" style={{ borderColor: `${pal.ink}55` }}>
               <Icon as={Sparkles} /> {t.landing.demo}
             </button>
             {onDev && (
-              <button onClick={onDev} className="inline-flex items-center gap-2 rounded-full border-2 border-dashed bg-transparent px-5 py-2.5 text-base font-bold text-inherit" style={{ borderColor: pal.accent2 }}>
+              <button onClick={onDev} className="inline-flex items-center gap-2 rounded-full border-2 border-dashed bg-transparent px-5 py-2.5 text-inherit" style={{ borderColor: pal.accent2 }}>
                 <Icon as={Wrench} /> {t.landing.dev}
               </button>
             )}
@@ -233,7 +233,7 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
                 <span>
                   {t.landing.telemetry[telemetry]}{' '}
                   <button
-                    className="cursor-pointer border-0 bg-transparent p-0 font-black text-inherit underline underline-offset-4"
+                    className="cursor-pointer border-0 bg-transparent p-0 text-inherit underline underline-offset-4"
                     onClick={() => {
                       setTelemetryOptOut(telemetry !== 'off');
                       setTelemetry(telemetryMode());
@@ -260,7 +260,7 @@ export function Landing({ onSource, onDemo, onDev, onToggleLang, error }: Props)
           </ol>
           <button
             onClick={() => setReminding('landing_how')}
-            className="mt-6 inline-flex items-center gap-2 rounded-full border-0 px-5 py-3 text-[16px] font-black transition-transform active:scale-95"
+            className="mt-6 inline-flex items-center gap-2 rounded-full border-0 px-5 py-3 transition-transform active:scale-95"
             style={{ background: pal.accent2, color: pal.bg }}
           >
             <Icon as={BellRing} /> {t.remind.button}

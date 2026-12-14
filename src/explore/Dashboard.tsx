@@ -78,7 +78,7 @@ function PostList({ title, posts, handle, onClose, empty }: { title: string; pos
     <div className="mt-5 rounded-2xl bg-black/10 p-4">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-lg font-black">{title}</h3>
-        <button onClick={onClose} aria-label={t.common.close} className="grid h-8 w-8 place-items-center rounded-full border-0 bg-black/20 text-base text-inherit">
+        <button onClick={onClose} aria-label={t.common.close} className="grid h-8 w-8 place-items-center rounded-full border-0 bg-black/20 text-inherit">
           <Icon as={X} />
         </button>
       </div>
@@ -270,7 +270,7 @@ export function Dashboard({ stats: s, tz, onYear, onTz, onBack, onToggleLang, on
               <button
                 key={w.key}
                 onClick={() => openWord(w.key)}
-                className="rounded-full border-0 px-4 py-2 text-base font-black"
+                className="rounded-full border-0 px-4 py-2"
                 style={{ background: i === 0 ? P.mint.accent : P.mint.soft, color: i === 0 ? P.mint.bg : P.mint.ink }}
               >
                 <bdi>{w.key}</bdi> <span className="num opacity-60">{f.n(w.n)}</span>
@@ -282,7 +282,7 @@ export function Dashboard({ stats: s, tz, onYear, onTz, onBack, onToggleLang, on
               <div className="mt-5 text-sm font-bold opacity-80">{t.twelve.rising}</div>
               <div className="mt-2 flex flex-wrap gap-2">
                 {s.words.rising.map((w) => (
-                  <button key={w.key} onClick={() => openWord(w.key)} className="rounded-full border-0 px-4 py-2 font-bold" style={{ background: P.mint.accent2, color: P.mint.bg }}>
+                  <button key={w.key} onClick={() => openWord(w.key)} className="rounded-full border-0 px-4 py-2" style={{ background: P.mint.accent2, color: P.mint.bg }}>
                     <bdi>{w.key}</bdi> <Icon as={TrendingUp} />
                   </button>
                 ))}

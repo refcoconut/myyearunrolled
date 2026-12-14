@@ -377,7 +377,7 @@ function Summary({ s, t, f, pal, isCard, actions }: SlideCtx) {
 }
 
 function SummaryActions({ s, t, pal, actions }: Pick<SlideCtx, 's' | 't' | 'f' | 'pal'> & { actions: NonNullable<SlideCtx['actions']> }) {
-  const btn = 'inline-flex items-center gap-[1.6cqw] rounded-full border-0 px-[4cqw] py-[2.4cqw] text-[3.6cqw] font-black transition-transform active:scale-95 disabled:opacity-50';
+  const btn = 'inline-flex items-center gap-[1.6cqw] rounded-full border-0 px-[4cqw] py-[2.4cqw] transition-transform active:scale-95 disabled:opacity-50';
   return (
     <div className="mt-auto pt-[2cqh]" data-interactive>
       <div className="flex flex-wrap gap-[2cqw]">
@@ -401,7 +401,7 @@ function SummaryActions({ s, t, pal, actions }: Pick<SlideCtx, 's' | 't' | 'f' |
             {[...s.availableYears].reverse().map((y) => (
               <button
                 key={y}
-                className="num shrink-0 rounded-full border-0 px-[3cqw] py-[1.4cqw] text-[3.4cqw] font-bold"
+                className="num shrink-0 rounded-full border-0 px-[3cqw] py-[1.4cqw]"
                 style={{ background: y === s.year ? pal.accent2 : pal.soft, color: y === s.year ? pal.bg : pal.ink }}
                 onClick={() => actions.pickYear(y)}
               >
@@ -409,7 +409,7 @@ function SummaryActions({ s, t, pal, actions }: Pick<SlideCtx, 's' | 't' | 'f' |
               </button>
             ))}
             <button
-              className="shrink-0 rounded-full border-0 px-[3cqw] py-[1.4cqw] text-[3.4cqw] font-bold"
+              className="shrink-0 rounded-full border-0 px-[3cqw] py-[1.4cqw]"
               style={{ background: s.year === 'all' ? pal.accent2 : pal.soft, color: s.year === 'all' ? pal.bg : pal.ink }}
               onClick={() => actions.pickYear('all')}
             >

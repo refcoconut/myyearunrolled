@@ -42,7 +42,7 @@ export function Lightbox({ items, start, pal, onClose }: { items: CollageItem[];
   if (!item) return null;
   const total = items.reduce((s, x) => s + x.photos.length, 0);
   const index = items.slice(0, at.item).reduce((s, x) => s + x.photos.length, 0) + at.photo + 1;
-  const arrow = 'grid h-[10cqw] w-[10cqw] place-items-center rounded-full border-0 text-[5cqw] backdrop-blur-md transition-transform active:scale-90';
+  const arrow = 'grid h-[10cqw] w-[10cqw] place-items-center rounded-full border-0 backdrop-blur-md transition-transform active:scale-90';
   const PrevIcon = rtl ? ChevronRight : ChevronLeft;
   const NextIcon = rtl ? ChevronLeft : ChevronRight;
 

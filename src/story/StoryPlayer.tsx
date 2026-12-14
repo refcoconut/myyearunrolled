@@ -188,7 +188,7 @@ export function StoryPlayer({ stats, slides, seed, actions, onExit, onToggleLang
     [stats, t, f, lang, pal, isAnswered, def.id, seed, actions],
   );
 
-  const btn = 'grid h-9 min-w-9 place-items-center rounded-full border-0 px-2.5 text-[13px] font-bold backdrop-blur-md transition-transform active:scale-95';
+  const btn = 'grid h-9 min-w-9 place-items-center rounded-full border-0 px-2.5 backdrop-blur-md transition-transform active:scale-95';
 
   return (
     <div className="fixed inset-0 flex items-center justify-center overflow-hidden" style={{ background: '#0e0a1f' }}>
@@ -196,7 +196,7 @@ export function StoryPlayer({ stats, slides, seed, actions, onExit, onToggleLang
 
       <button
         aria-label="previous"
-        className="absolute top-1/2 z-10 hidden h-12 w-12 -translate-y-1/2 rounded-full border-0 bg-white/10 text-2xl text-white backdrop-blur md:block"
+        className="absolute top-1/2 z-10 hidden h-12 w-12 -translate-y-1/2 rounded-full border-0 bg-white/10 text-white backdrop-blur md:block"
         style={{ [rtl ? 'right' : 'left']: 'max(16px, calc(50% - 340px))' }}
         onClick={() => prev()}
       >
@@ -204,7 +204,7 @@ export function StoryPlayer({ stats, slides, seed, actions, onExit, onToggleLang
       </button>
       <button
         aria-label="next"
-        className="absolute top-1/2 z-10 hidden h-12 w-12 -translate-y-1/2 rounded-full border-0 bg-white/10 text-2xl text-white backdrop-blur md:block"
+        className="absolute top-1/2 z-10 hidden h-12 w-12 -translate-y-1/2 rounded-full border-0 bg-white/10 text-white backdrop-blur md:block"
         style={{ [rtl ? 'left' : 'right']: 'max(16px, calc(50% - 340px))' }}
         onClick={() => next()}
       >
