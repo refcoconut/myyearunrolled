@@ -91,8 +91,6 @@ export const en = {
     soon: 'That’s less than a day away. X may not be done by then.',
     ics: 'Apple Calendar, Outlook',
     icsHint: 'For Apple Calendar or Outlook, open the file that downloads.',
-    icsHintIOS: 'If Safari asks about the file, choose to view it, then add the event to Calendar.',
-    openInSafari: 'This browser can’t add a calendar file. Open this page in Safari, or use Google Calendar.',
     google: 'Google Calendar',
     privacy: 'The reminder goes straight into your calendar. Nothing is sent to us.',
     event: {

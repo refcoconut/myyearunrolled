@@ -12,7 +12,6 @@ import {
   icsText,
   isApple,
   isIOS,
-  isIOSSafari,
   slotTime,
   toLocalInput,
   utcStamp,
@@ -142,16 +141,5 @@ describe('devices', () => {
     expect(isApple(nav('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'))).toBe(true);
     expect(isApple(nav('Mozilla/5.0 (Linux; Android 15; Pixel 9)', 5))).toBe(false);
     expect(isApple(nav('Mozilla/5.0 (Windows NT 10.0; Win64; x64)'))).toBe(false);
-  });
-
-  it('tells Safari on iPhone apart from other browsers and in-app browsers there', () => {
-    const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)';
-    expect(isIOSSafari(nav(`${iphone} Version/18.1 Mobile/15E148 Safari/604.1`))).toBe(true);
-    expect(isIOSSafari(nav('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15', 5))).toBe(true); // iPad
-    expect(isIOSSafari(nav(`${iphone} CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1`))).toBe(false); // Chrome
-    expect(isIOSSafari(nav(`${iphone} FxiOS/133.0 Mobile/15E148 Safari/605.1.15`))).toBe(false); // Firefox
-    expect(isIOSSafari(nav(`${iphone} Mobile/15E148 Instagram 357.0.0.25.101`))).toBe(false);
-    expect(isIOSSafari(nav(`${iphone} Mobile/15E148`))).toBe(false); // an app's built-in browser
-    expect(isIOSSafari(nav('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15'))).toBe(false); // a Mac
   });
 });
