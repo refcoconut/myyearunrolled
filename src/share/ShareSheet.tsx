@@ -3,7 +3,7 @@
 // - SiteShare: a section of plain share links for the site, which also works without JavaScript.
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Check, Copy, Download, Link2, Loader2, Mail, Share2, X } from 'lucide-react';
+import { Check, Copy, Download, Heart, Link2, Loader2, Mail, Share2, X } from 'lucide-react';
 import { siBluesky, siFacebook, siReddit, siTelegram, siThreads, siWhatsapp, siX, type SimpleIcon } from 'simple-icons';
 import { useI18n } from '../i18n';
 import { homeUrl } from '../site';
@@ -13,7 +13,8 @@ import { Icon } from '../ui/Icon';
 import { PALETTES, type Palette } from '../ui/theme';
 import { canCopyImage, canShareFile, copyImage, download, isTouchDevice } from './files';
 import { NETWORKS, TAKES_PASTED_IMAGE, shareUrl, type NetworkId, type ShareMessage } from './networks';
-import type { CardVariant } from '../story/types';
+import type { CardChoice, CardVariant } from '../story/types';
+import type { PostLite } from '../stats/types';
 
 const LOGOS: Record<NetworkId, SimpleIcon | null> = {
   x: siX,
@@ -75,8 +76,10 @@ export interface CardShare {
   id: string;
   /** A quiz: offer the question (for friends to guess) or the answer. */
   variants?: boolean;
-  render: (variant?: CardVariant) => Promise<Blob>;
-  filename: (variant?: CardVariant) => string;
+  /** A slide that lists posts: with more than one, offer the first (the default) or a chosen one. */
+  posts?: PostLite[];
+  render: (choice: CardChoice) => Promise<Blob>;
+  filename: (choice: CardChoice) => string;
   year: number | 'all';
 }
 
@@ -91,7 +94,7 @@ interface SheetProps {
 }
 
 export function ShareSheet({ open, onClose, card, from, pal = PALETTES.grape }: SheetProps) {
-  const { t, lang } = useI18n();
+  const { t, f, lang } = useI18n();
   const s = t.share;
   const ref = useRef<HTMLDialogElement>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
@@ -99,6 +102,8 @@ export function ShareSheet({ open, onClose, card, from, pal = PALETTES.grape }: 
   const [failed, setFailed] = useState(false);
   const [done, setDone] = useState<'link' | 'image' | null>(null);
   const [variant, setVariant] = useState<CardVariant>('question');
+  const [postMode, setPostMode] = useState<'first' | 'choose'>('first');
+  const [picked, setPicked] = useState<string | null>(null);
   const touch = useMemo(isTouchDevice, []);
   const copyOk = useMemo(canCopyImage, []);
 
@@ -117,6 +122,22 @@ export function ShareSheet({ open, onClose, card, from, pal = PALETTES.grape }: 
   render.current = card?.render;
   const cardId = card?.id;
   const which = card?.variants ? variant : undefined;
+  // The post the card leads with: none (the list as it is) until another one is chosen.
+  const posts = card?.posts ?? [];
+  const manyPosts = posts.length > 1;
+  const chosen = picked ?? posts[0]?.id;
+  const post = manyPosts && postMode === 'choose' && chosen !== posts[0].id ? chosen : undefined;
+  // The picked post stays in full view in its list: when the list opens, and when the arrow keys move.
+  const postList = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = postList.current;
+    const on = list?.querySelector('input:checked')?.closest('label');
+    if (!list || !on) return;
+    const top = on.offsetTop - 4;
+    const bottom = on.offsetTop + on.offsetHeight + 4;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+  }, [postMode, chosen]);
   const images = useRef(new Map<string, { blob: Blob; url: string }>());
   const opening = useRef(0);
   useEffect(() => {
@@ -129,13 +150,15 @@ export function ShareSheet({ open, onClose, card, from, pal = PALETTES.grape }: 
       setBlob(null);
       for (const im of kept.values()) URL.revokeObjectURL(im.url);
       kept.clear();
-      // The next quiz opens on its question again.
+      // The next quiz opens on its question again, and the next list on its first post.
       setVariant('question');
+      setPostMode('first');
+      setPicked(null);
     };
   }, [open, cardId]);
   useEffect(() => {
     if (!open || !cardId || !render.current) return;
-    const key = which ?? 'card';
+    const key = `${which ?? 'card'}|${post ?? ''}`;
     const hit = images.current.get(key);
     setFailed(false);
     if (hit) {
@@ -147,7 +170,7 @@ export function ShareSheet({ open, onClose, card, from, pal = PALETTES.grape }: 
     const at = opening.current;
     setBlob(null);
     setPreview(null);
-    render.current(which).then(
+    render.current({ variant: which, post }).then(
       (b) => {
         // An image that arrives after the sheet closed, or for another card, is not kept.
         if (at !== opening.current) return;
@@ -167,7 +190,7 @@ export function ShareSheet({ open, onClose, card, from, pal = PALETTES.grape }: 
     return () => {
       live = false;
     };
-  }, [open, cardId, which]);
+  }, [open, cardId, which, post]);
 
   const message: ShareMessage = card
     ? {
@@ -176,13 +199,16 @@ export function ShareSheet({ open, onClose, card, from, pal = PALETTES.grape }: 
         url: homeUrl(lang),
       }
     : siteMessage(t, lang);
-  const filename = card?.filename(which) ?? '';
+  const filename = card?.filename({ variant: which, post }) ?? '';
   const file = useMemo(() => (blob && filename ? new File([blob], filename, { type: 'image/png' }) : null), [blob, filename]);
   const shareFileOk = !!file && canShareFile(file);
   const shareTextOk = !card && typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   // Counted with a beacon: the page may go to the background right after (a share sheet, an app).
-  const report = (via: string) => (card ? track('card_shared', { slide: card.id, via, variant: which }, { beacon: true }) : track('site_shared', { via, from }, { beacon: true }));
+  const report = (via: string) =>
+    card
+      ? track('card_shared', { slide: card.id, via, variant: which, post: manyPosts ? (post ? 'chosen' : 'first') : undefined }, { beacon: true })
+      : track('site_shared', { via, from }, { beacon: true });
   const flash = (what: 'link' | 'image') => {
     setDone(what);
     setTimeout(() => setDone((d) => (d === what ? null : d)), 2500);
@@ -266,6 +292,56 @@ export function ShareSheet({ open, onClose, card, from, pal = PALETTES.grape }: 
                   {s.card.variants[v]}
                 </button>
               ))}
+            </div>
+          )}
+          {manyPosts && (
+            <div className="mb-4">
+              <div role="radiogroup" aria-label={s.card.post.label} className="flex gap-1 rounded-full p-1" style={soft}>
+                {(['first', 'choose'] as const).map((m) => (
+                  <button
+                    key={m}
+                    role="radio"
+                    aria-checked={postMode === m}
+                    onClick={() => setPostMode(m)}
+                    className="min-h-10 flex-1 rounded-full border-0 transition-colors"
+                    style={postMode === m ? { background: pal.accent, color: pal.bg } : { background: 'transparent', color: pal.ink }}
+                  >
+                    {s.card.post[m]}
+                  </button>
+                ))}
+              </div>
+              {postMode === 'choose' && (
+                // Native radios: one tab stop, and the arrow keys move between the posts.
+                <div
+                  ref={postList}
+                  role="radiogroup"
+                  aria-label={s.card.post.list}
+                  className="relative mt-2 max-h-[min(26dvh,232px)] space-y-1 overflow-y-auto overscroll-contain rounded-2xl p-1"
+                  style={soft}
+                >
+                  {posts.map((p, i) => {
+                    const on = p.id === chosen;
+                    return (
+                      <label
+                        key={p.id}
+                        className="relative flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 outline-offset-2 has-[:focus-visible]:outline-2"
+                        style={on ? { background: pal.accent, color: pal.bg } : undefined}
+                      >
+                        <input type="radio" name="card-post" value={p.id} checked={on} onChange={() => setPicked(p.id)} className="sr-only" />
+                        <span className="num w-5 shrink-0 pt-px text-center text-[14px] font-black opacity-80">{f.n(i + 1)}</span>
+                        <span className="min-w-0 flex-1">
+                          <span dir="auto" className="line-clamp-2 break-words text-[14px] font-bold leading-snug">
+                            {p.text || s.card.post.noText}
+                          </span>
+                          <span className="num mt-0.5 flex items-center gap-1 text-[12px] font-medium opacity-75">
+                            {f.date(p.ts, true)} · <Icon as={Heart} /> {f.n(p.likes)}
+                          </span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
           {card ? (

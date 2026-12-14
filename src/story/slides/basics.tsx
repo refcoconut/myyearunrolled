@@ -7,7 +7,7 @@ import { Count, Pop, Rise, Words } from '../../ui/Motion';
 import { Avatar, PostCard } from '../../ui/Post';
 import { Sticker } from '../../ui/Shapes';
 import { MonthBars, RadialClock, SplitBar, YearBars, YearCalendar } from '../../ui/charts';
-import { Chip, Scroll, Slide, Small, firstName, fit, signedPct } from './kit';
+import { Chip, Scroll, Slide, Small, firstName, fit, leadWith, signedPct } from './kit';
 
 function Intro({ s, t, f, lang, pal, seed, isCard }: SlideCtx) {
   const yearLabel = s.year === 'all' ? t.common.allTime : String(s.year);
@@ -200,7 +200,7 @@ function Calendar({ s, t, f, pal }: SlideCtx) {
   );
 }
 
-function Busiest({ s, t, f, pal }: SlideCtx) {
+function Busiest({ s, t, f, pal, cardPost }: SlideCtx) {
   const b = s.busiestDay!;
   const label = f.day(b.key, s.year === 'all');
   return (
@@ -217,7 +217,7 @@ function Busiest({ s, t, f, pal }: SlideCtx) {
       </Rise>
       <Scroll className="mt-[1.6cqh]" hint={t.common.scrollMore}>
         <div className="space-y-[1.6cqh] pb-[2cqh]">
-          {b.posts.map((p, i) => (
+          {leadWith(b.posts, cardPost).map((p, i) => (
             <Rise key={p.id} delay={i < 2 ? 1.3 + i * 0.4 : 0}>
               <PostCard post={p} pal={pal} size="sm" clamp={6} showPhoto={i === 0} />
             </Rise>
@@ -279,7 +279,15 @@ export const BASIC_SLIDES: SlideDef[] = [
     render: (c) => <QuizMonth {...c} />,
   },
   { id: 'calendar', palette: 'forest', duration: 8000, card: true, enabled: (s) => s.activeDays >= 5, render: (c) => <Calendar {...c} /> },
-  { id: 'busiest', palette: 'hot', duration: 8500, card: true, enabled: (s) => !!s.busiestDay && s.busiestDay.count >= 3, render: (c) => <Busiest {...c} /> },
+  {
+    id: 'busiest',
+    palette: 'hot',
+    duration: 8500,
+    card: true,
+    posts: (s) => s.busiestDay?.posts ?? [],
+    enabled: (s) => !!s.busiestDay && s.busiestDay.count >= 3,
+    render: (c) => <Busiest {...c} />,
+  },
   { id: 'clock', palette: 'ink', duration: 8000, card: true, enabled: (s) => s.totals.all >= 10, render: (c) => <Clock {...c} /> },
 ];
 

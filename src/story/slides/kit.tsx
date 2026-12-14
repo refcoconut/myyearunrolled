@@ -42,6 +42,12 @@ export function Slide({ children, center = false, className, style }: { children
   );
 }
 
+/** The list with the post `id` moved to the top, for a card that leads with it; unchanged without one. */
+export function leadWith<T extends { id: string }>(posts: T[], id?: string): T[] {
+  const i = id ? posts.findIndex((p) => p.id === id) : -1;
+  return i > 0 ? [posts[i], ...posts.slice(0, i), ...posts.slice(i + 1)] : posts;
+}
+
 const FADE: CSSProperties = {
   maskImage: 'linear-gradient(to bottom, #000 calc(100% - 7cqh), transparent)',
   WebkitMaskImage: 'linear-gradient(to bottom, #000 calc(100% - 7cqh), transparent)',

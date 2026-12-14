@@ -4,7 +4,7 @@ import { MediaContext, WhoContext, type Who } from '../ui/Post';
 import { StaticContext } from '../ui/Motion';
 import { ShapeField } from '../ui/Shapes';
 import { PALETTES } from '../ui/theme';
-import type { CardVariant, SlideDef } from '../story/types';
+import type { CardChoice, SlideDef } from '../story/types';
 import type { YearStats } from '../stats/types';
 import { SITE_HOST } from '../site';
 import { download } from './files';
@@ -20,7 +20,7 @@ export interface CardEnv {
   seed: string;
 }
 
-function CardFrame({ def, env, variant }: { def: SlideDef; env: CardEnv; variant?: CardVariant }) {
+function CardFrame({ def, env, choice }: { def: SlideDef; env: CardEnv; choice: CardChoice }) {
   const pal = PALETTES[def.palette];
   const { t, f } = env.i18n;
   return (
@@ -43,7 +43,8 @@ function CardFrame({ def, env, variant }: { def: SlideDef; env: CardEnv; variant
           answer: () => {},
           seed: env.seed,
           isCard: true,
-          cardVariant: variant,
+          cardVariant: choice.variant,
+          cardPost: choice.post,
         })}
       </div>
       <div className="absolute inset-x-0 top-0 z-[3] flex items-center justify-between px-[6cqw] pt-[4.4cqw] text-[3cqw] font-black" style={{ color: pal.ink }}>
@@ -76,8 +77,11 @@ async function settle(host: HTMLElement) {
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 }
 
-/** The card as a 1080×1920 PNG. For a quiz, `variant` picks the question or the answer (the default). */
-export async function renderCard(def: SlideDef, env: CardEnv, variant?: CardVariant): Promise<Blob> {
+/**
+ * The card as a 1080×1920 PNG. For a quiz, `choice.variant` picks the question or the answer (the
+ * default); for a slide that lists posts, `choice.post` picks the post shown first.
+ */
+export async function renderCard(def: SlideDef, env: CardEnv, choice: CardChoice = {}): Promise<Blob> {
   const host = document.createElement('div');
   host.style.cssText = `position:fixed;left:-${W * 3}px;top:0;width:${W}px;height:${H}px;pointer-events:none;z-index:-1;`;
   document.body.appendChild(host);
@@ -87,7 +91,7 @@ export async function renderCard(def: SlideDef, env: CardEnv, variant?: CardVari
       <I18nContext.Provider value={env.i18n}>
         <MediaContext.Provider value={env.media}>
           <WhoContext.Provider value={env.who}>
-            <CardFrame def={def} env={env} variant={variant} />
+            <CardFrame def={def} env={env} choice={choice} />
           </WhoContext.Provider>
         </MediaContext.Provider>
       </I18nContext.Provider>
@@ -107,9 +111,11 @@ export async function renderCard(def: SlideDef, env: CardEnv, variant?: CardVari
   }
 }
 
-export function cardName(def: SlideDef, stats: YearStats, i?: number, variant?: CardVariant): string {
+export function cardName(def: SlideDef, stats: YearStats, i?: number, choice: CardChoice = {}): string {
   const n = i != null ? `${String(i + 1).padStart(2, '0')}-` : '';
-  return `unrolled-${stats.year}-${n}${def.id}${variant ? `-${variant}` : ''}.png`;
+  // A card that leads with a later post is named by its place in the list: …-volume-post3.png.
+  const at = choice.post && def.posts ? def.posts(stats).findIndex((p) => p.id === choice.post) : -1;
+  return `unrolled-${stats.year}-${n}${def.id}${choice.variant ? `-${choice.variant}` : ''}${at > 0 ? `-post${at + 1}` : ''}.png`;
 }
 
 export async function saveAllCards(

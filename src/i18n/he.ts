@@ -235,6 +235,7 @@ export const he: Copy = {
       subject: (year: number | 'all') => (year === 'all' ? 'כל השנים שלי ב-X' : `סיכום שנת ${year} שלי ב-X`),
       questionText: (year: number | 'all') => (year === 'all' ? 'נחשו: שאלת בונוס מכל השנים שלי ב-X. ואת הסיכום שלכם אפשר להכין כאן:' : `נחשו: שאלת בונוס מסיכום שנת ${year} שלי ב-X. ואת הסיכום שלכם אפשר להכין כאן:`),
       variants: { label: 'מה לשתף', question: 'השאלה', answer: 'התשובה' },
+      post: { label: 'הפוסט בכרטיס', first: 'הפוסט הראשון', choose: 'בחירת פוסט', list: 'הפוסטים', noText: 'בלי טקסט (מדיה בלבד)' },
       preparing: 'מכינים את התמונה…',
       failed: 'לא הצלחנו להכין את התמונה. נסו שוב.',
       imageAlt: 'הכרטיס ששולחים',

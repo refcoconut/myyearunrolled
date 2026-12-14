@@ -273,9 +273,9 @@ export function App() {
       stats,
       info,
       slides: slides.map((s) => s.id),
-      card: async (id: string) => {
+      card: async (id: string, post?: string) => {
         const def = slides.find((s) => s.id === id);
-        return def && stats && viewer ? URL.createObjectURL(await viewer.renderCard(def, env())) : null;
+        return def && stats && viewer ? URL.createObjectURL(await viewer.renderCard(def, env(), { post })) : null;
       },
     };
 
@@ -401,8 +401,9 @@ export function App() {
                   ? {
                       id: sharing.id,
                       variants: !!sharing.quiz,
-                      render: (variant) => viewer.renderCard(sharing, env(), variant),
-                      filename: (variant) => viewer.cardName(sharing, stats, undefined, variant),
+                      posts: sharing.posts?.(stats),
+                      render: (choice) => viewer.renderCard(sharing, env(), choice),
+                      filename: (choice) => viewer.cardName(sharing, stats, undefined, choice),
                       year: stats.year,
                     }
                   : undefined

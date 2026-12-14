@@ -238,6 +238,7 @@ export const en = {
       subject: (year: number | 'all') => (year === 'all' ? 'All my years on X, unrolled' : `My ${year} on X, unrolled`),
       questionText: (year: number | 'all') => (year === 'all' ? 'Guess: a pop quiz about my years on X. Make your own here:' : `Guess: a pop quiz from my ${year} on X. Make your own here:`),
       variants: { label: 'What to share', question: 'The question', answer: 'The answer' },
+      post: { label: 'Post on the card', first: 'First post', choose: 'Choose a post', list: 'The posts', noText: 'No text (media only)' },
       preparing: 'Preparing the image…',
       failed: 'The image could not be made. Try again.',
       imageAlt: 'The card you are sharing',

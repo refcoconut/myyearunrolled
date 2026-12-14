@@ -33,7 +33,7 @@ import { Lightbox } from '../../ui/Lightbox';
 import { PostCard, WhoContext, postUrl, useMediaUrl } from '../../ui/Post';
 import { Sticker } from '../../ui/Shapes';
 import { Icon } from '../../ui/Icon';
-import { Chip, OverlayContext, Scroll, Slide, Small, fit } from './kit';
+import { Chip, OverlayContext, Scroll, Slide, Small, fit, leadWith } from './kit';
 
 function QuizPeople({ s, t, pal, answered, answer, isCard, cardVariant }: SlideCtx) {
   const [picked, setPicked] = useState<string | null>(null);
@@ -221,7 +221,7 @@ function Twelve({ s, t, f, pal }: SlideCtx) {
   );
 }
 
-function Volume({ s, t, f, lang, pal, seed }: SlideCtx) {
+function Volume({ s, t, f, lang, pal, seed, cardPost }: SlideCtx) {
   const novels = s.words.total / 90000;
   const pages = Math.round(s.words.total / 300);
   const book = bookFor(s.words.total, s.words.share, `${seed}:volume`);
@@ -257,7 +257,7 @@ function Volume({ s, t, f, lang, pal, seed }: SlideCtx) {
           </Rise>
           <Scroll hint={t.common.scrollMore}>
             <div className="space-y-[1.6cqh] pb-[2cqh]">
-              {s.words.longest.map((p, i) => (
+              {leadWith(s.words.longest, cardPost).map((p, i) => (
                 <Rise key={p.id} delay={i === 0 ? 2 : 0}>
                   <PostCard post={p} pal={pal} size="sm" clamp={6} showPhoto={false} />
                 </Rise>
@@ -459,7 +459,7 @@ function QuizPost({ s, t, f, pal, answered, answer, isCard, cardVariant }: Slide
   );
 }
 
-function Reach({ s, t, f, pal }: SlideCtx) {
+function Reach({ s, t, f, pal, cardPost }: SlideCtx) {
   const top = s.reach.top[0];
   return (
     <Slide>
@@ -488,7 +488,7 @@ function Reach({ s, t, f, pal }: SlideCtx) {
           </Rise>
           <Scroll hint={t.common.scrollMore}>
             <div className="space-y-[1.6cqh] pb-[2cqh]">
-              {s.reach.top.map((p, i) => (
+              {leadWith(s.reach.top, cardPost).map((p, i) => (
                 <Rise key={p.id} delay={i === 0 ? 1.7 : 0}>
                   <PostCard post={p} pal={pal} size="sm" clamp={6} showPhoto={i === 0} />
                 </Rise>
@@ -753,7 +753,15 @@ export const SOCIAL_SLIDES: SlideDef[] = [
   { id: 'word', palette: 'mint', duration: 8500, card: true, enabled: (s) => !!s.words.wordOfYear && (s.words.top[0]?.n ?? 0) >= 3, render: (c) => <WordOfYear {...c} /> },
   { id: 'twelve', palette: 'grape', duration: 9000, card: true, enabled: (s) => s.year !== 'all' && s.words.monthly.filter(Boolean).length >= 6, render: (c) => <Twelve {...c} /> },
   { id: 'hashtags', palette: 'lemon', duration: 7000, card: true, enabled: (s) => s.hashtagTotals.uses >= 3 && s.hashtags.length > 0, render: (c) => <Hashtags {...c} /> },
-  { id: 'volume', palette: 'tangerine', duration: 8000, card: true, enabled: (s) => s.words.total >= 200, render: (c) => <Volume {...c} /> },
+  {
+    id: 'volume',
+    palette: 'tangerine',
+    duration: 8000,
+    card: true,
+    posts: (s) => s.words.longest,
+    enabled: (s) => s.words.total >= 200,
+    render: (c) => <Volume {...c} />,
+  },
   {
     id: 'media',
     palette: 'lilac',
@@ -763,7 +771,7 @@ export const SOCIAL_SLIDES: SlideDef[] = [
     render: (c) => <Media {...c} />,
   },
   { id: 'quiz-post', palette: 'navy', duration: 4000, interactive: true, quiz: true, enabled: (s) => !!s.quiz.posts && s.quiz.posts.length >= 3, render: (c) => <QuizPost {...c} /> },
-  { id: 'reach', palette: 'hot', duration: 8500, card: true, enabled: (s) => s.reach.likes > 0, render: (c) => <Reach {...c} /> },
+  { id: 'reach', palette: 'hot', duration: 8500, card: true, posts: (s) => s.reach.top, enabled: (s) => s.reach.likes > 0, render: (c) => <Reach {...c} /> },
   { id: 'likes', palette: 'butter', duration: 8000, card: true, enabled: (s) => !!s.likesGiven && s.likesGiven.count > 0, render: (c) => <Likes {...c} /> },
   { id: 'devices', palette: 'forest', duration: 7000, card: true, enabled: (s) => s.devices.length > 0 && s.totals.all >= 10, render: (c) => <Devices {...c} /> },
   { id: 'links', palette: 'plum', duration: 8000, card: true, enabled: (s) => !!s.links && s.links.posts >= 5, render: (c) => <Links {...c} /> },
